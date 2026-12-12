@@ -3,3 +3,7 @@ contact_links:
   - name: Need Help or Have a General Question?
     url: https://github.com/AbsentServices/Dev-Bot/discussions
     about: Ask setup or coding questions outside of bug reports.
+
+  - name: 💬 Dev-Bot Discord Community
+    url: https://discord.gg/SD5AsvPrZW
+    about: Ask general setup questions, share feedback, or chat with contributors before opening an issue.

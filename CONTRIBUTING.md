@@ -12,3 +12,8 @@ Thank you for helping build Dev-Bot! To keep the codebase clean and safe, please
 * **No secrets:** Never commit `.env` files, API keys, or bot tokens.
 * **Clean dependencies:** Do not add new npm packages without discussing it in an Issue first.
 * **Test before submitting:** Confirm `npm start` runs with zero console errors.
+
+## Adding a New Event Listener
+1. Create a new file in `src/events/` (for example, `src/events/guildCreate.js`).
+2. Export `name` (the Discord event name), `once` (`true` or `false`), and an `execute(...args)` handler.
+3. Run `npm run check`, `npm run lint`, and `npm start` to verify the event loads without errors.
