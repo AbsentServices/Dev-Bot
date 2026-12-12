@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Need Help or Have a General Question?
+    url: https://github.com/YOUR-USERNAME/Dev-Bot/discussions
+    about: Ask setup or coding questions outside of bug reports.
