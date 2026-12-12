@@ -1,0 +1,38 @@
+name: PR Lint & Syntax Check
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check entry file syntax
+        run: npm run check
+
+      - name: Check syntax of all command files
+        run: |
+          for file in src/commands/*.js; do
+            node --check "$file"
+          done
+
+      - name: Run ESLint
+        run: npm run lint
