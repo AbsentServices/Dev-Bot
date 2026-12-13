@@ -2,6 +2,8 @@ require('dotenv').config();
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client, Collection, GatewayIntentBits } = require('discord.js');
+const getCommandFiles = require('./utils/getCommandFiles');
+
 
 function requireEnv(name) {
   const value = process.env[name];
