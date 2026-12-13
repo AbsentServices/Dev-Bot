@@ -5,6 +5,13 @@ const {
   PermissionFlagsBits,
 } = require('discord.js');
 
+async function resolveForumChannel(interaction, forumChannelId) {
+  return (
+    interaction.guild.channels.cache.get(forumChannelId) ??
+    (await interaction.guild.channels.fetch(forumChannelId).catch(() => null))
+  );
+}
+
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('bug')
@@ -23,7 +30,53 @@ module.exports = {
         .setDescription('Detailed steps to reproduce, expected behavior, and actual behavior')
         .setMaxLength(2000)
         .setRequired(true),
+    )
+    .addStringOption(option =>
+      option
+        .setName('tag')
+        .setDescription('Optional forum tag for the bug report')
+        .setAutocomplete(true)
+        .setRequired(false),
     ),
+
+  async autocomplete(interaction) {
+    if (!interaction.inGuild() || !interaction.guild) {
+      await interaction.respond([]).catch(() => {});
+      return;
+    }
+
+    const forumChannelId = process.env.BUG_FORUM_CHANNEL_ID?.trim();
+    if (!forumChannelId) {
+      await interaction.respond([]).catch(() => {});
+      return;
+    }
+
+    const forumChannel = await resolveForumChannel(interaction, forumChannelId);
+    if (!forumChannel || forumChannel.type !== ChannelType.GuildForum) {
+      await interaction.respond([]).catch(() => {});
+      return;
+    }
+
+    const botMember =
+      interaction.guild.members.me ?? (await interaction.guild.members.fetchMe().catch(() => null));
+    const isAdminOrMod = interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+      interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
+
+    const focusedValue = interaction.options.getFocused().trim().toLowerCase();
+    const availableTags = forumChannel.availableTags ?? [];
+
+    const choices = availableTags
+      .filter(tag => (!tag.moderated || isAdminOrMod) && Boolean(botMember))
+      .filter(tag => !focusedValue || tag.name.toLowerCase().includes(focusedValue))
+      .slice(0, 25)
+      .map(tag => ({
+        name: tag.moderated ? `${tag.name} (Mod Tag)` : tag.name,
+        value: tag.id,
+      }));
+
+    await interaction.respond(choices).catch(() => {});
+  },
+
   async execute(interaction) {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
@@ -44,6 +97,7 @@ module.exports = {
 
     const title = interaction.options.getString('title', true).trim();
     const description = interaction.options.getString('description', true).trim();
+    const selectedTagId = interaction.options.getString('tag')?.trim() || null;
 
     if (!title || !description) {
       await interaction.reply({
@@ -56,9 +110,7 @@ module.exports = {
     await interaction.deferReply({ ephemeral: true });
 
     try {
-      const forumChannel =
-        interaction.guild.channels.cache.get(forumChannelId) ??
-        (await interaction.guild.channels.fetch(forumChannelId).catch(() => null));
+      const forumChannel = await resolveForumChannel(interaction, forumChannelId);
 
       if (!forumChannel || forumChannel.type !== ChannelType.GuildForum) {
         await interaction.editReply({
@@ -82,6 +134,30 @@ module.exports = {
         return;
       }
 
+      const availableTags = forumChannel.availableTags ?? [];
+      let chosenTag = null;
+
+      if (selectedTagId) {
+        chosenTag = availableTags.find(tag => tag.id === selectedTagId) ?? null;
+        if (!chosenTag) {
+          await interaction.editReply({
+            content: '❌ That forum tag does not exist in the bug tracker forum. Please pick a tag from autocomplete.',
+          });
+          return;
+        }
+
+        const canUseModTag =
+          interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
+          interaction.memberPermissions?.has(PermissionFlagsBits.ManageThreads);
+
+        if (chosenTag.moderated && !canUseModTag) {
+          await interaction.editReply({
+            content: `❌ The \`${chosenTag.name}\` tag is moderator-only and cannot be selected for regular bug reports.`,
+          });
+          return;
+        }
+      }
+
       const reportEmbed = new EmbedBuilder()
         .setColor(0xed4245)
         .setTitle(`🐞 ${title}`)
@@ -97,13 +173,24 @@ module.exports = {
             value: interaction.channel ? `<#${interaction.channel.id}>` : 'Unknown',
             inline: true,
           },
+          ...(chosenTag
+            ? [
+                {
+                  name: 'Tag',
+                  value: `\`${chosenTag.name}\``,
+                  inline: true,
+                },
+              ]
+            : []),
         )
         .setFooter({ text: `Reporter ID: ${interaction.user.id}` })
         .setTimestamp();
 
       const appliedTags = [];
-      if (forumChannel.flags?.has('RequireTag') && forumChannel.availableTags.length > 0) {
-        const unmoderatedTag = forumChannel.availableTags.find(tag => !tag.moderated);
+      if (chosenTag) {
+        appliedTags.push(chosenTag.id);
+      } else if (forumChannel.flags?.has('RequireTag') && availableTags.length > 0) {
+        const unmoderatedTag = availableTags.find(tag => !tag.moderated);
         if (unmoderatedTag) {
           appliedTags.push(unmoderatedTag.id);
         }
