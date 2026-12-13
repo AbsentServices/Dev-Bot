@@ -29,8 +29,16 @@ jobs:
         run: npm run check
 
       - name: Check syntax of all command files
+        shell: bash
         run: |
-          for file in src/commands/*.js; do
+          shopt -s globstar nullglob
+          files=(src/commands/**/*.js)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No command files found under src/commands/"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Checking $file"
             node --check "$file"
           done
 
