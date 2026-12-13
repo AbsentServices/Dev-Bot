@@ -35,6 +35,19 @@ if (fs.existsSync(commandsPath)) {
   console.warn(`[WARNING] Commands directory not found at ${commandsPath}. Skipping command loading.`);
 }
 
+// Inside commands loading loop in index.js
+const commandFiles = getCommandFiles(commandsPath);
+
+for (const filePath of commandFiles) {
+  const command = require(filePath);
+  if ('data' in command && 'execute' in command) {
+    command.filePath = filePath;
+    client.commands.set(command.data.name, command);
+  } else {
+    console.warn(`[WARNING] Command at ${filePath} is missing "data" or "execute".`);
+  }
+}
+
 // Dynamically load all event files from events/
 const eventsPath = path.join(__dirname, 'events');
 if (fs.existsSync(eventsPath)) {

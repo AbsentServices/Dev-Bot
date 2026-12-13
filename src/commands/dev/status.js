@@ -1,11 +1,20 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const formatUptime = require('../utils/formatUptime');
+const formatUptime = require('../../utils/formatUptime');
+const { isBotDeveloper } = require('../../utils/checkCommandPermission');
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('status')
     .setDescription('Displays Dev-Bot uptime, memory usage, ping, and server count'),
   async execute(interaction) {
+    if (!isBotDeveloper(interaction.user?.id)) {
+      await interaction.reply({
+        content: '❌ This command is restricted to Dev-Bot developers.',
+        ephemeral: true,
+      });
+      return;
+    }
+
     const uptime = formatUptime(process.uptime());
     const rssMegabytes = (process.memoryUsage().rss / (1024 * 1024)).toFixed(1);
     const guildCount = interaction.client.guilds.cache.size;
