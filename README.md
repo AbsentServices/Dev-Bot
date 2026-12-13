@@ -62,4 +62,3 @@ Thanks to everyone who has contributed code to **Dev-Bot**
 Distributed under the MIT License. See `LICENSE` for more details.
 
 
-* Changed `How to Contribute`, `Contributors`, and `License` from top-level `#` headings to `##` subheadings to match the rest of the document.

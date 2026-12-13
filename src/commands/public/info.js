@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const formatUptime = require('../utils/formatUptime');
+/*const formatUptime = require('../utils/formatUptime');*/
+const formatUptime = require('../../utils/formatUptime');
 
 module.exports = {
   data: new SlashCommandBuilder()

@@ -1,4 +1,5 @@
 const { Events } = require('discord.js');
+const { hasRequiredFolderPermissions } = require('../utils/checkCommandPermission');
 
 module.exports = {
   name: Events.InteractionCreate,
@@ -9,6 +10,15 @@ module.exports = {
     const command = interaction.client.commands.get(interaction.commandName);
     if (!command) {
       console.warn(`[WARNING] No command matching /${interaction.commandName} was found.`);
+      return;
+    }
+
+    const permCheck = hasRequiredFolderPermissions(interaction, command);
+    if (!permCheck.allowed) {
+      await interaction.reply({
+        content: permCheck.reason,
+        ephemeral: true,
+      });
       return;
     }
 
