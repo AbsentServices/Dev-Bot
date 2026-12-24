@@ -4,11 +4,20 @@
   "description": "An open-source Discord bot built with discord.js",
   "main": "src/index.js",
 "scripts": {
+<<<<<<< Updated upstream
   "start": "node src/index.js",
   "deploy": "node src/deploy-commands.js",
   "lint": "eslint src/",
   "check": "node --check src/index.js && node --check src/deploy-commands.js"
   },
+=======
+  "check": "node --check src/index.js && node --check dashboard/server.js",
+  "lint": "eslint src/",
+  "start": "node src/index.js",
+  "dashboard": "node dashboard/server.js",
+  "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"npm run dashboard\""
+},
+>>>>>>> Stashed changes
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AbsentServices/Dev-Bot.git"
