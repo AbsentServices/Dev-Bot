@@ -1,0 +1,12 @@
+{
+  "guildId": "1390127278775730249",
+  "bugForumChannelId": "1585558665341960323",
+  "suggestForumChannelId": "1585558665341960323",
+  "requireTag": true,
+  "enabledFolders": {
+    "public": true,
+    "mod": true,
+    "admin": true,
+    "dev": true
+  }
+}
