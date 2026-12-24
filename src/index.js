@@ -1,10 +1,21 @@
 /*const fs = require('node:fs');*/
+/*const path = require('node:path');
+const { Client, Collection, GatewayIntentBits, Events } = require('discord.js');
+const getCommandFiles = require('./utils/getCommandFiles');
+const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');*/
+
+
+require('dotenv').config();
 const path = require('node:path');
 const { Client, Collection, GatewayIntentBits, Events } = require('discord.js');
 const getCommandFiles = require('./utils/getCommandFiles');
 const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');
 
 const config = validateEnvConfig();
+
+
+// Start the dashboard Express server alongside the bot
+//require('../dashboard/server');
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds],
