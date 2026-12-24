@@ -3,21 +3,17 @@
   "version": "1.0.0",
   "description": "An open-source Discord bot built with discord.js",
   "main": "src/index.js",
-"scripts": {
-<<<<<<< Updated upstream
-  "start": "node src/index.js",
-  "deploy": "node src/deploy-commands.js",
-  "lint": "eslint src/",
-  "check": "node --check src/index.js && node --check src/deploy-commands.js"
+  "scripts": {
+    "start": "node src/index.js",
+    "dashboard": "node dashboard/server.js",
+    "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"npm run dashboard\""
   },
-=======
   "check": "node --check src/index.js && node --check dashboard/server.js",
   "lint": "eslint src/",
   "start": "node src/index.js",
   "dashboard": "node dashboard/server.js",
   "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"npm run dashboard\""
 },
->>>>>>> Stashed changes
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AbsentServices/Dev-Bot.git"
@@ -32,10 +28,13 @@
   "homepage": "https://github.com/AbsentServices/Dev-Bot#readme",
   "dependencies": {
     "discord.js": "^14.28.1",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.0"
   }
