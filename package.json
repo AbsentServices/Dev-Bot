@@ -8,6 +8,12 @@
     "dashboard": "node dashboard/server.js",
     "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"npm run dashboard\""
   },
+  "check": "node --check src/index.js && node --check dashboard/server.js",
+  "lint": "eslint src/",
+  "start": "node src/index.js",
+  "dashboard": "node dashboard/server.js",
+  "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"npm run dashboard\""
+},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AbsentServices/Dev-Bot.git"
