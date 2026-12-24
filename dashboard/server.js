@@ -1,126 +1,129 @@
-const crypto = require('node:crypto');
-const fs = require('node:fs');
 const path = require('node:path');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const crypto = require('node:crypto');
 const express = require('express');
+const session = require('express-session');
+
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const app = express();
-const PORT = Number(process.env.DASHBOARD_PORT || 3000);
+const PORT = Number(process.env.DASHBOARD_PORT) || 3000;
+const CONFIG_PATH = path.join(__dirname, 'config.json');
 
-const CLIENT_ID = process.env.CLIENT_ID?.trim() || '';
-const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET?.trim() || '';
+const CLIENT_ID = process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
+const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
 const REDIRECT_URI =
-  process.env.DISCORD_REDIRECT_URI?.trim() ||
-  `http://localhost:${PORT}/auth/discord/callback`;
-const SESSION_SECRET =
-  process.env.DASHBOARD_SESSION_SECRET?.trim() ||
-  crypto.randomBytes(32).toString('hex');
+  process.env.DISCORD_REDIRECT_URI || `http://localhost:${PORT}/auth/discord/callback`;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const TARGET_GUILD_ID = (process.env.GUILD_ID || '').trim();
 
-const DEFAULT_DEV_IDS = (process.env.DEV_USER_IDS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean);
+const ALLOWED_DEV_IDS = new Set(
+  (process.env.DEV_USER_IDS || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean),
+);
 
-const CONFIG_STORE_PATH = path.join(__dirname, 'config-store.json');
+if (!CLIENT_ID || !CLIENT_SECRET || !SESSION_SECRET) {
+  console.error(
+    '[DASHBOARD] Missing DISCORD_CLIENT_ID (or CLIENT_ID), DISCORD_CLIENT_SECRET, or SESSION_SECRET.',
+  );
+  process.exit(1);
+}
 
-function loadConfigStore() {
+const DEFAULT_CONFIG = {
+  guildId: TARGET_GUILD_ID,
+  bugForumChannelId: process.env.BUG_FORUM_CHANNEL_ID || '',
+  suggestForumChannelId: process.env.SUGGEST_FORUM_CHANNEL_ID || '',
+  requireTag: true,
+  enabledFolders: {
+    public: true,
+    mod: true,
+    admin: true,
+    dev: true,
+  },
+};
+
+async function loadConfig() {
   try {
-    if (fs.existsSync(CONFIG_STORE_PATH)) {
-      return JSON.parse(fs.readFileSync(CONFIG_STORE_PATH, 'utf8'));
-    }
-  } catch (err) {
-    console.error('[WARN] Failed reading config-store.json:', err);
-  }
-  return {
-    guilds: {
-      [process.env.GUILD_ID || '1248590011223344557']: {
-        bugForumId: process.env.BUG_FORUM_CHANNEL_ID || '1248593019283746816',
-        suggestForumId: process.env.SUGGEST_FORUM_CHANNEL_ID || '1248593192837465092',
-        bugRequireTag: true,
-        suggestRequireTag: false,
-        devUserIds: DEFAULT_DEV_IDS,
-        commands: [],
+    const raw = await fsp.readFile(CONFIG_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_CONFIG,
+      ...parsed,
+      enabledFolders: {
+        ...DEFAULT_CONFIG.enabledFolders,
+        ...(parsed.enabledFolders || {}),
       },
-    },
-  };
-}
-
-function saveConfigStore(store) {
-  fs.writeFileSync(CONFIG_STORE_PATH, JSON.stringify(store, null, 2));
-}
-
-// Signed cookie session helpers (no extra cookie-parser dependency required)
-function signSession(payload) {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
-}
-
-function verifySession(cookieValue) {
-  if (!cookieValue || !cookieValue.includes('.')) return null;
-  const [encoded, sig] = cookieValue.split('.');
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(encoded).digest('base64url');
-  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (parsed.exp && Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch (_err) {
-    return null;
+    };
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      await saveConfig(DEFAULT_CONFIG);
+      return { ...DEFAULT_CONFIG };
+    }
+    throw err;
   }
 }
 
-function parseCookies(req) {
-  const header = req.headers.cookie || '';
-  return header.split(';').reduce((acc, part) => {
-    const idx = part.indexOf('=');
-    if (idx > -1) {
-      acc[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
-    }
-    return acc;
-  }, {});
+async function saveConfig(nextConfig) {
+  const tmpPath = `${CONFIG_PATH}.${process.pid}.tmp`;
+  await fsp.writeFile(tmpPath, `${JSON.stringify(nextConfig, null, 2)}\n`, 'utf8');
+  await fsp.rename(tmpPath, CONFIG_PATH);
 }
+
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '64kb' }));
+app.use(
+  session({
+    name: 'devbot.sid',
+    secret: SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    },
+  }),
+);
 
 function requireAuth(req, res, next) {
-  const cookies = parseCookies(req);
-  const session = verifySession(cookies.devbot_session);
-  if (!session) {
-    return res.status(401).json({ error: 'Unauthorized' });
+  if (!req.session?.user) {
+    return res.status(401).json({ error: 'Not authenticated' });
   }
-  req.session = session;
+  if (!req.session.user.authorized) {
+    return res.status(403).json({ error: 'Forbidden: account not allowlisted' });
+  }
   return next();
 }
 
-app.use(express.json());
-app.use(express.static(__dirname));
-
-// Start Discord OAuth2 flow
 app.get('/auth/discord', (req, res) => {
-  if (!CLIENT_ID || !CLIENT_SECRET) {
-    return res.status(500).send('Missing CLIENT_ID or DISCORD_CLIENT_SECRET in .env');
-  }
-  const stateToken = crypto.randomBytes(16).toString('hex');
-  res.cookie('oauth_state', stateToken, { httpOnly: true, sameSite: 'lax', path: '/' });
+  const state = crypto.randomBytes(24).toString('hex');
+  req.session.oauthState = state;
 
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
     redirect_uri: REDIRECT_URI,
     response_type: 'code',
     scope: 'identify guilds',
-    state: stateToken,
+    state,
   });
 
-  return res.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`);
+  res.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`);
 });
 
-// OAuth2 callback
 app.get('/auth/discord/callback', async (req, res) => {
-  const { code, state: returnedState } = req.query;
-  const cookies = parseCookies(req);
+  const { code, state, error } = req.query;
 
-  if (!code || !returnedState || returnedState !== cookies.oauth_state) {
-    return res.redirect('/?auth_error=Invalid+OAuth2+state');
+  if (error) {
+    return res.redirect(`/?auth_error=${encodeURIComponent(String(error))}`);
   }
+  if (!code || !state || state !== req.session.oauthState) {
+    return res.status(400).send('Invalid or expired OAuth2 state.');
+  }
+  delete req.session.oauthState;
 
   try {
     const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
@@ -136,7 +139,7 @@ app.get('/auth/discord/callback', async (req, res) => {
     });
 
     if (!tokenRes.ok) {
-      return res.redirect('/?auth_error=Token+exchange+failed');
+      return res.status(502).send('Failed to exchange OAuth2 code with Discord.');
     }
 
     const tokenData = await tokenRes.json();
@@ -147,116 +150,118 @@ app.get('/auth/discord/callback', async (req, res) => {
       fetch('https://discord.com/api/users/@me/guilds', { headers: authHeader }),
     ]);
 
-    if (!userRes.ok) {
-      return res.redirect('/?auth_error=Failed+fetching+Discord+user');
+    if (!userRes.ok || !guildsRes.ok) {
+      return res.status(502).send('Failed to fetch Discord profile or guilds.');
     }
 
     const user = await userRes.json();
-    const guilds = guildsRes.ok ? await guildsRes.json() : [];
+    const guilds = await guildsRes.json();
 
-    const store = loadConfigStore();
-    const allowedDevIds = new Set([
-      ...DEFAULT_DEV_IDS,
-      ...Object.values(store.guilds || {}).flatMap(g => g.devUserIds || []),
-    ]);
+    const inTargetGuild = TARGET_GUILD_ID
+      ? guilds.some(g => g.id === TARGET_GUILD_ID)
+      : true;
+    const isAllowlisted =
+      ALLOWED_DEV_IDS.size > 0 ? ALLOWED_DEV_IDS.has(user.id) : false;
 
-    const isDev = allowedDevIds.size === 0 || allowedDevIds.has(user.id);
-    if (!isDev) {
-      return res.redirect('/?auth_error=User+not+in+DEV_USER_IDS+allowlist');
-    }
-
-    const manageableGuilds = guilds
-      .filter(g => (BigInt(g.permissions || '0') & 0x20n) === 0x20n || g.owner) // MANAGE_GUILD or owner
-      .map(g => ({ id: g.id, name: g.name }));
-
-    const sessionPayload = {
-      user: {
-        id: user.id,
-        username: user.global_name || user.username,
-        role: 'Bot Developer',
-        avatarUrl: user.avatar
-          ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
-          : '',
-      },
-      guilds: manageableGuilds.length > 0 ? manageableGuilds : [{ id: process.env.GUILD_ID || '1248590011223344557', name: 'Dev-Bot Guild' }],
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+    req.session.user = {
+      id: user.id,
+      username: user.username,
+      globalName: user.global_name || user.username,
+      avatar: user.avatar
+        ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
+        : null,
+      authorized: inTargetGuild && isAllowlisted,
+      inTargetGuild,
+      guilds: guilds.map(g => ({
+        id: g.id,
+        name: g.name,
+        icon: g.icon
+          ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=64`
+          : null,
+      })),
     };
-
-    res.cookie('devbot_session', signSession(sessionPayload), {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 7,
-    });
-    res.clearCookie('oauth_state', { path: '/' });
 
     return res.redirect('/');
   } catch (err) {
-    console.error('[ERROR] Discord OAuth2 callback failed:', err);
-    return res.redirect('/?auth_error=Unexpected+OAuth2+error');
+    console.error('[DASHBOARD] OAuth2 callback error:', err);
+    return res.status(500).send('OAuth2 authentication error.');
   }
 });
 
-app.post('/auth/logout', (_req, res) => {
-  res.clearCookie('devbot_session', { path: '/' });
-  res.json({ ok: true });
-});
-
-app.get('/api/me', requireAuth, (req, res) => {
-  res.json({
-    user: req.session.user,
-    guilds: req.session.guilds,
+app.post('/auth/logout', (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie('devbot.sid');
+    res.json({ ok: true });
   });
 });
 
-app.get('/api/config', requireAuth, (req, res) => {
-  const guildId = String(req.query.guildId || process.env.GUILD_ID || '1248590011223344557');
-  const store = loadConfigStore();
-  const guildConfig = store.guilds[guildId] || {
-    bugForumId: process.env.BUG_FORUM_CHANNEL_ID || '',
-    suggestForumId: process.env.SUGGEST_FORUM_CHANNEL_ID || '',
-    bugRequireTag: true,
-    suggestRequireTag: false,
-    devUserIds: DEFAULT_DEV_IDS,
-    commands: [],
-  };
+app.get('/api/me', (req, res) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ authenticated: false });
+  }
+  return res.json({ authenticated: true, user: req.session.user });
+});
 
+app.get('/api/config', requireAuth, async (req, res) => {
+  const config = await loadConfig();
   res.json({
-    guildId,
-    ...guildConfig,
-    stats: {
-      status: 'Online',
-      pingMs: 24,
-      uptime: `${Math.floor(process.uptime() / 3600)}h ${Math.floor((process.uptime() % 3600) / 60)}m`,
+    config,
+    meta: {
+      devUserIdsCount: ALLOWED_DEV_IDS.size,
+      targetGuildId: TARGET_GUILD_ID || null,
+      botTokenPresent: Boolean(process.env.DISCORD_TOKEN),
     },
   });
 });
 
-app.put('/api/config', requireAuth, (req, res) => {
-  const {
-    guildId = process.env.GUILD_ID || '1248590011223344557',
-    bugForumId = '',
-    suggestForumId = '',
-    bugRequireTag = true,
-    suggestRequireTag = false,
-    devUserIds = [],
-    commands = [],
-  } = req.body || {};
+const SNOWFLAKE_RE = /^\d{17,20}$/;
 
-  const store = loadConfigStore();
-  store.guilds[guildId] = {
-    bugForumId: String(bugForumId).trim(),
-    suggestForumId: String(suggestForumId).trim(),
-    bugRequireTag: Boolean(bugRequireTag),
-    suggestRequireTag: Boolean(suggestRequireTag),
-    devUserIds: Array.isArray(devUserIds) ? devUserIds.map(String) : [],
-    commands: Array.isArray(commands) ? commands : [],
+app.put('/api/config', requireAuth, async (req, res) => {
+  const body = req.body || {};
+  const current = await loadConfig();
+
+  const validateSnowflake = (val, label) => {
+    if (val === '' || val === undefined || val === null) return '';
+    const trimmed = String(val).trim();
+    if (!SNOWFLAKE_RE.test(trimmed)) {
+      throw new Error(`Invalid snowflake for ${label}`);
+    }
+    return trimmed;
   };
-  saveConfigStore(store);
 
-  res.json({ ok: true, guildId });
+  try {
+    const nextConfig = {
+      guildId: validateSnowflake(body.guildId ?? current.guildId, 'guildId'),
+      bugForumChannelId: validateSnowflake(
+        body.bugForumChannelId ?? current.bugForumChannelId,
+        'bugForumChannelId',
+      ),
+      suggestForumChannelId: validateSnowflake(
+        body.suggestForumChannelId ?? current.suggestForumChannelId,
+        'suggestForumChannelId',
+      ),
+      requireTag:
+        typeof body.requireTag === 'boolean' ? body.requireTag : current.requireTag,
+      enabledFolders: {
+        public: Boolean(body.enabledFolders?.public ?? current.enabledFolders.public),
+        mod: Boolean(body.enabledFolders?.mod ?? current.enabledFolders.mod),
+        admin: Boolean(body.enabledFolders?.admin ?? current.enabledFolders.admin),
+        dev: Boolean(body.enabledFolders?.dev ?? current.enabledFolders.dev),
+      },
+    };
+
+    await saveConfig(nextConfig);
+    return res.json({ ok: true, config: nextConfig });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
 });
+
+// Serve static UI files (index.html) without exposing server.js or config.json
+app.use(express.static(path.join(__dirname), { index: 'index.html' }));
 
 app.listen(PORT, () => {
-  console.log(`[INFO] Dev-Bot Dashboard listening on http://localhost:${PORT}`);
+  console.log(`[DASHBOARD] Listening on http://localhost:${PORT}`);
 });
+
+module.exports = app;
