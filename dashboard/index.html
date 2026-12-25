@@ -1,1333 +1,450 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dev-Bot Dashboard | AbsentServices</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            discord: {
-              darkest: '#1e1f22',
-              darker: '#2b2d31',
-              dark: '#313338',
-              elevated: '#383a40',
-              hover: '#3f4147',
-              border: '#3f4147',
-              text: '#f2f3f5',
-              muted: '#b5bac1',
-              faint: '#949ba4',
-              blurple: '#5865f2',
-              'blurple-hover': '#4752c4',
-              green: '#23a55a',
-              yellow: '#f0b232',
-              red: '#da373c',
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dev-Bot Control Room</title>
   <style>
-    /* Custom Scrollbar styled like Discord */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #2b2d31;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1e1f22;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #141517;
+    :root {
+      --bg: #0b0d13;
+      --bg-elev: #121622;
+      --panel: rgba(20, 24, 36, 0.92);
+      --panel-strong: #171c2b;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-accent: rgba(88, 101, 242, 0.55);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #5865f2;
+      --accent-hover: #4752c4;
+      --ok: #23a55a;
+      --warn: #f0b232;
+      --err: #f23f43;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
 
-    /* Smooth view transitions */
-    .fade-in {
-      animation: fadeIn 0.25s ease-out forwards;
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 480px at 12% -8%, rgba(88, 101, 242, 0.24), transparent 60%),
+        radial-gradient(700px 420px at 92% 4%, rgba(35, 165, 90, 0.12), transparent 58%),
+        var(--bg);
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #5865f2, #7c86ff); font-weight: 800; font-size: 1.05rem;
+    }
+
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      background: var(--bg-elev); border-right: 1px solid var(--border); padding: 1.25rem 1rem;
+      display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 0; height: 100vh;
+    }
+
+    .nav { display: flex; flex-direction: column; gap: 0.35rem; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--muted);
+      border: 1px solid transparent; border-radius: 10px; padding: 0.65rem 0.8rem;
+      font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-btn.active { background: rgba(88,101,242,0.16); border-color: var(--border-accent); color: var(--text); }
+
+    .user-box {
+      margin-top: auto; padding: 0.85rem; border-radius: 12px;
+      background: var(--panel-strong); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0.7rem;
+    }
+    .avatar { width: 36px; height: 36px; border-radius: 999px; object-fit: cover; background: #22283a; }
+
+    main { padding: 1.75rem 2rem 3rem; max-width: 1120px; width: 100%; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill {
+      font-size: 0.78rem; font-weight: 600; padding: 0.32rem 0.65rem; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .pill.ok { color: #86efac; border-color: rgba(35,165,90,0.4); background: rgba(35,165,90,0.12); }
+    .pill.warn { color: #fde047; border-color: rgba(240,178,50,0.4); background: rgba(240,178,50,0.12); }
+    .pill.dirty { color: #c7d2fe; border-color: var(--border-accent); background: rgba(88,101,242,0.18); }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.3rem; }
+    .stat-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .stat-value { margin-top: 0.35rem; font-size: 1.08rem; font-weight: 700; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    label.field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 0.9rem; }
+    input[type="text"] {
+      width: 100%; padding: 0.68rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
+      background: #0d1019; color: var(--text); font-family: var(--mono); font-size: 0.88rem; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,101,242,0.22); }
+    input[type="text"].invalid { border-color: rgba(242,63,67,0.75); }
+
+    .toggle-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.85rem 1rem; border-radius: 12px; background: var(--panel-strong);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .switch {
+      appearance: none; width: 42px; height: 24px; border-radius: 999px; background: #334155;
+      position: relative; cursor: pointer; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 999px; background: #fff; transition: transform 150ms ease;
+    }
+    .switch:checked { background: var(--accent); }
+    .switch:checked::after { transform: translateX(18px); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
+    button, .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 0.62rem 1rem; font: inherit;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.45rem; color: #fff; background: var(--accent);
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+    pre.json-view {
+      margin: 0; padding: 1rem; border-radius: 12px; background: #0a0d14; border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.84rem; line-height: 1.5; overflow: auto; color: #c7d2fe;
+    }
+
+    .toast { margin-top: 0.9rem; font-size: 0.88rem; color: #86efac; min-height: 1.25rem; }
+    .toast.err { color: #fca5a5; }
+
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .stats, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body class="bg-discord-darkest text-discord-text font-sans antialiased selection:bg-discord-blurple selection:text-white min-h-screen overflow-x-hidden">
-
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- ==========================================
-       1. DISCORD OAUTH2 SIGN-IN SCREEN
-       ========================================== -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-discord-darkest">
-    <!-- Subtle Background Glows -->
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-discord-blurple/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-discord-green/10 rounded-full blur-3xl pointer-events-none"></div>
-
-    <div class="w-full max-w-md bg-discord-dark border border-discord-border/60 rounded-2xl shadow-2xl p-8 relative z-10 fade-in">
-      <!-- Dev-Bot Logo -->
-      <div class="flex flex-col items-center text-center mb-8">
-        <div class="w-20 h-20 rounded-2xl bg-discord-blurple flex items-center justify-center shadow-lg shadow-discord-blurple/30 mb-4 relative">
-          <svg class="w-11 h-11 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="10" rx="2" />
-            <circle cx="12" cy="5" r="2" />
-            <path d="M12 7v4" />
-            <line x1="8" y1="16" x2="8" y2="16" />
-            <line x1="16" y1="16" x2="16" y2="16" />
-          </svg>
-          <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-discord-green border-4 border-discord-dark rounded-full" title="Bot Online"></span>
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Dev-Bot Dashboard</h1>
-        <p class="text-sm text-discord-muted mt-2 max-w-xs leading-relaxed">
-          Manage commands, forum trackers, and server health for Dev-Bot.
-        </p>
-      </div>
-
-      <!-- Repo & Auth Mode Pills -->
-      <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-discord-darker text-discord-muted border border-discord-border/50">
-          <span class="w-2 h-2 rounded-full bg-discord-green"></span>
-          discord.js v14
-        </span>
-        <span id="auth-mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-discord-darker text-indigo-300 border border-discord-blurple/40">
-          Checking backend...
-        </span>
-      </div>
-
-      <!-- Sign In With Discord Button -->
-      <button id="btn-discord-login" type="button" class="w-full py-3.5 px-4 bg-discord-blurple hover:bg-discord-blurple-hover active:scale-[0.99] text-white font-semibold rounded-xl shadow-lg shadow-discord-blurple/25 transition-all flex items-center justify-center gap-3 cursor-pointer">
-        <!-- Discord Icon SVG -->
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
-        </svg>
-        <span id="btn-login-label">Sign in with Discord</span>
-      </button>
-
-      <!-- Auth Error Banner (for backend rejections / not in DEV_USER_IDS) -->
-      <div id="auth-error-banner" class="hidden mt-4 p-3 rounded-xl bg-discord-red/15 border border-discord-red/40 text-xs text-red-300"></div>
-
-      <!-- OAuth2 Security Note -->
-      <div class="mt-6 p-3.5 rounded-xl bg-discord-darker/80 border border-discord-border/50 text-xs text-discord-muted leading-relaxed">
-        <div class="flex items-start gap-2.5">
-          <svg class="w-4 h-4 text-discord-blurple shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          <p id="auth-help-text">
-            Automatically detects <code class="px-1 py-0.5 rounded bg-discord-darkest text-discord-text font-mono text-[11px]">/api/me</code> from <code class="px-1 py-0.5 rounded bg-discord-darkest text-discord-text font-mono text-[11px]">dashboard/server.js</code>; falls back to mock OAuth2 demo mode when opened standalone.
-          </p>
+<body>
+  <div id="logged-out" class="auth-shell" hidden>
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-badge">DB</div>
+        <div>
+          <h1 style="margin:0;font-size:1.35rem;">Dev-Bot Control Room</h1>
+          <div style="font-size:0.86rem;color:var(--muted);">Discord OAuth2-gated admin panel</div>
         </div>
       </div>
-
-      <div class="mt-5 text-center">
-        <a href="https://github.com/AbsentServices/Dev-Bot" target="_blank" rel="noopener noreferrer" class="text-xs text-discord-faint hover:text-discord-text transition-colors inline-flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
-          </svg>
-          View Source on GitHub
-        </a>
-      </div>
+      <p style="color:var(--muted);line-height:1.55;margin:0 0 1.25rem;">
+        Sign in with Discord to manage <code>BUG_FORUM_CHANNEL_ID</code>, <code>SUGGEST_FORUM_CHANNEL_ID</code>, and command folders. Requires <strong>Administrator</strong> permissions in <code>GUILD_ID</code>.
+      </p>
+      <a class="btn" href="/auth/discord">Sign in with Discord</a>
+      <p id="auth-error" class="toast err" hidden></p>
     </div>
   </div>
 
-  <!-- ==========================================
-       2. AUTHENTICATED DASHBOARD LAYOUT
-       ========================================== -->
-  <div id="dashboard-app" class="hidden min-h-screen flex flex-col lg:flex-row">
+  <div id="forbidden" class="auth-shell" hidden>
+    <div class="auth-card">
+      <h1 style="margin:0 0 0.5rem;">Access Denied</h1>
+      <p id="forbidden-reason" class="toast err" style="margin:0 0 1.25rem;"></p>
+      <button class="btn-ghost" id="logout-denied">Sign out</button>
+    </div>
+  </div>
 
-    <!-- Mobile Top Header -->
-    <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-discord-darker border-b border-discord-border/60 sticky top-0 z-30">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-discord-blurple flex items-center justify-center">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="11" width="18" height="10" rx="2" />
-            <circle cx="12" cy="5" r="2" />
-            <path d="M12 7v4" />
-          </svg>
-        </div>
-        <span class="font-bold text-white tracking-tight">Dev-Bot</span>
-      </div>
-      <button id="btn-mobile-menu" type="button" class="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition-colors" aria-label="Toggle Menu">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <line x1="3" y1="12" x2="21" y2="12" />
-          <line x1="3" y1="18" x2="21" y2="18" />
-        </svg>
-      </button>
-    </header>
-
-    <!-- Sidebar Backdrop (Mobile) -->
-    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
-
-    <!-- Sidebar Navigation -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-discord-darker border-r border-discord-border/50 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
-      <!-- Brand & Guild Selector -->
-      <div class="p-4 border-b border-discord-border/50 space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-discord-blurple flex items-center justify-center shadow-md shadow-discord-blurple/20 relative">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="11" width="18" height="10" rx="2" />
-                <circle cx="12" cy="5" r="2" />
-                <path d="M12 7v4" />
-              </svg>
-              <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-discord-green border-2 border-discord-darker rounded-full"></span>
-            </div>
-            <div>
-              <div class="font-bold text-white text-sm leading-tight">Dev-Bot</div>
-              <div id="sidebar-mode-label" class="text-[11px] text-discord-green font-medium">Online • Demo</div>
-            </div>
-          </div>
-          <button id="btn-close-sidebar" type="button" class="lg:hidden p-1.5 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
+  <div id="app" class="shell" hidden>
+    <aside>
+      <div class="brand-row" style="margin-bottom:0;">
+        <div class="brand-badge">DB</div>
         <div>
-          <label for="guild-selector" class="block text-[10px] font-semibold uppercase tracking-wider text-discord-faint mb-1">Active Guild</label>
-          <select id="guild-selector" class="w-full px-2.5 py-2 rounded-lg bg-discord-darkest border border-discord-border/60 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-discord-blurple cursor-pointer"></select>
+          <div style="font-weight:700;">Dev-Bot</div>
+          <div style="font-size:0.78rem;color:var(--muted);">dashboard/config.json</div>
         </div>
       </div>
 
-      <!-- Navigation Links -->
-      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
-        <p class="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-discord-faint">Management</p>
-
-        <button data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-discord-hover text-white">
-          <svg class="w-5 h-5 text-discord-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="3" width="7" height="7" rx="1" />
-            <rect x="14" y="14" width="7" height="7" rx="1" />
-            <rect x="3" y="14" width="7" height="7" rx="1" />
-          </svg>
-          Overview
-        </button>
-
-        <button data-tab="commands" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-discord-muted hover:bg-discord-hover/60 hover:text-discord-text">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="4 17 10 11 4 5" />
-            <line x1="12" y1="19" x2="20" y2="19" />
-          </svg>
-          Commands
-          <span id="sidebar-cmd-count" class="ml-auto text-[11px] px-1.5 py-0.5 rounded bg-discord-darkest text-discord-muted font-mono">21</span>
-        </button>
-
-        <button data-tab="forums" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-discord-muted hover:bg-discord-hover/60 hover:text-discord-text">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          Forum Trackers
-        </button>
-
-        <p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-discord-faint">Access & Config</p>
-
-        <button data-tab="security" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-discord-muted hover:bg-discord-hover/60 hover:text-discord-text">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          </svg>
-          Security & Roles
-        </button>
-
-        <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-discord-muted hover:bg-discord-hover/60 hover:text-discord-text">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          Settings
-        </button>
+      <nav class="nav">
+        <button type="button" class="nav-btn active" data-tab="overview">Overview</button>
+        <button type="button" class="nav-btn" data-tab="forums">Forums &amp; Routing</button>
+        <button type="button" class="nav-btn" data-tab="folders">Command Folders <span id="folder-count" class="pill" style="padding:0.12rem 0.45rem;">4/4</span></button>
+        <button type="button" class="nav-btn" data-tab="json">Config JSON</button>
       </nav>
 
-      <!-- Authenticated User Profile Footer -->
-      <div class="p-3 bg-discord-darkest/90 border-t border-discord-border/50">
-        <div class="flex items-center gap-2.5">
-          <img id="user-avatar" src="" alt="User Avatar" class="hidden w-9 h-9 rounded-full object-cover shrink-0 border border-discord-border/60">
-          <div id="user-initials" class="w-9 h-9 rounded-full bg-discord-blurple flex items-center justify-center font-bold text-white text-sm relative shrink-0">
-            AS
-            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-discord-green border-2 border-discord-darkest rounded-full"></span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div id="user-name" class="text-sm font-semibold text-white truncate">AbsentServices</div>
-            <span id="user-role-badge" class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-discord-blurple/20 text-indigo-300 border border-discord-blurple/30">
-              Bot Developer
-            </span>
-          </div>
-          <button id="btn-sign-out" type="button" title="Sign Out" class="p-2 rounded-lg text-discord-muted hover:text-discord-red hover:bg-discord-hover transition-colors shrink-0 cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
+      <div class="user-box">
+        <img id="avatar" class="avatar" alt="" hidden />
+        <div style="min-width:0;">
+          <div id="username" style="font-weight:600;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="userid" style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
         </div>
+        <button type="button" class="btn-ghost" id="logout-btn" style="margin-left:auto;padding:0.45rem 0.65rem;font-size:0.8rem;">Exit</button>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 bg-discord-dark min-h-screen p-4 sm:p-6 lg:p-8 overflow-y-auto">
-      <div class="max-w-6xl mx-auto">
-
-        <!-- ========================
-             TAB 1: OVERVIEW
-             ======================== -->
-        <section id="tab-overview" class="tab-panel fade-in space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 class="text-2xl font-bold text-white tracking-tight">Overview</h2>
-              <p class="text-sm text-discord-muted mt-1">Real-time health, loaded slash commands, and recent activity for Dev-Bot.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-sync-api" type="button" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-discord-elevated hover:bg-discord-hover text-white text-sm font-semibold transition-all cursor-pointer">
-                Sync Config
-              </button>
-              <button id="btn-self-check" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-discord-blurple hover:bg-discord-blurple-hover text-white text-sm font-semibold shadow-lg shadow-discord-blurple/20 transition-all cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                </svg>
-                Run Config Self-Check
-              </button>
-            </div>
-          </div>
-
-          <!-- KPI Grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-4">
-              <div class="text-xs font-medium text-discord-muted uppercase tracking-wider">Status</div>
-              <div class="mt-2 flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-discord-green animate-pulse"></span>
-                <span id="kpi-status" class="text-xl font-bold text-white">Online</span>
-              </div>
-              <div class="text-xs text-discord-faint mt-1">Gateway connected</div>
-            </div>
-
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-4">
-              <div class="text-xs font-medium text-discord-muted uppercase tracking-wider">Ping</div>
-              <div id="kpi-ping" class="mt-2 text-xl font-bold text-white font-mono">24ms</div>
-              <div class="text-xs text-discord-green mt-1">WebSocket heartbeat</div>
-            </div>
-
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-4">
-              <div class="text-xs font-medium text-discord-muted uppercase tracking-wider">Loaded Commands</div>
-              <div id="kpi-enabled-commands" class="mt-2 text-xl font-bold text-white font-mono">21 / 21</div>
-              <div class="text-xs text-discord-faint mt-1">4 permission folders</div>
-            </div>
-
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-4">
-              <div class="text-xs font-medium text-discord-muted uppercase tracking-wider">Guilds</div>
-              <div id="kpi-guilds" class="mt-2 text-xl font-bold text-white font-mono">4</div>
-              <div class="text-xs text-discord-faint mt-1">Active Discord servers</div>
-            </div>
-
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-4 sm:col-span-2 xl:col-span-1">
-              <div class="text-xs font-medium text-discord-muted uppercase tracking-wider">Uptime</div>
-              <div id="kpi-uptime" class="mt-2 text-xl font-bold text-white font-mono">14d 6h 42m</div>
-              <div class="text-xs text-discord-faint mt-1">Node.js v24 • v14</div>
-            </div>
-          </div>
-
-          <!-- Config Self-Check Result Panel -->
-          <div id="self-check-panel" class="hidden bg-discord-darker border border-discord-border/60 rounded-xl p-5 fade-in">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-semibold text-white flex items-center gap-2">
-                <svg class="w-4 h-4 text-discord-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                validateConfig.js Self-Check Output
-              </h3>
-              <span class="text-xs font-mono text-discord-faint" id="self-check-timestamp"></span>
-            </div>
-            <div id="self-check-results" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono"></div>
-          </div>
-
-          <!-- Recent Activity Log -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-discord-border/50 flex items-center justify-between">
-              <h3 class="font-semibold text-white">Recent Activity Log</h3>
-              <span class="text-xs text-discord-faint">Last 24 hours</span>
-            </div>
-            <div class="divide-y divide-discord-border/40">
-              <div class="px-5 py-3.5 flex items-start sm:items-center justify-between gap-3 hover:bg-discord-hover/30 transition-colors">
-                <div class="flex items-start sm:items-center gap-3">
-                  <span class="px-2 py-0.5 rounded bg-discord-red/15 text-red-400 border border-discord-red/30 font-mono text-xs font-semibold">/bug</span>
-                  <p class="text-sm text-discord-text">Forum post created: <span class="text-white font-medium">"Autocomplete empty on slow reply"</span></p>
-                </div>
-                <span class="text-xs text-discord-faint whitespace-nowrap">2m ago</span>
-              </div>
-              <div class="px-5 py-3.5 flex items-start sm:items-center justify-between gap-3 hover:bg-discord-hover/30 transition-colors">
-                <div class="flex items-start sm:items-center gap-3">
-                  <span class="px-2 py-0.5 rounded bg-discord-green/15 text-emerald-400 border border-discord-green/30 font-mono text-xs font-semibold">/solved</span>
-                  <p class="text-sm text-discord-text">Tag <code class="text-xs bg-discord-darkest px-1.5 py-0.5 rounded font-mono text-emerald-300">solved</code> applied and thread locked</p>
-                </div>
-                <span class="text-xs text-discord-faint whitespace-nowrap">19m ago</span>
-              </div>
-              <div class="px-5 py-3.5 flex items-start sm:items-center justify-between gap-3 hover:bg-discord-hover/30 transition-colors">
-                <div class="flex items-start sm:items-center gap-3">
-                  <span class="px-2 py-0.5 rounded bg-discord-blurple/15 text-indigo-300 border border-discord-blurple/30 font-mono text-xs font-semibold">/error</span>
-                  <p class="text-sm text-discord-text">Error lookup for <code class="text-xs bg-discord-darkest px-1.5 py-0.5 rounded font-mono text-indigo-300">50013 — Missing Permissions</code></p>
-                </div>
-                <span class="text-xs text-discord-faint whitespace-nowrap">1h ago</span>
-              </div>
-              <div class="px-5 py-3.5 flex items-start sm:items-center justify-between gap-3 hover:bg-discord-hover/30 transition-colors">
-                <div class="flex items-start sm:items-center gap-3">
-                  <span class="px-2 py-0.5 rounded bg-discord-yellow/15 text-amber-300 border border-discord-yellow/30 font-mono text-xs font-semibold">/suggest</span>
-                  <p class="text-sm text-discord-text">Suggestion posted: <span class="text-white font-medium">"Add /repro checklist embed"</span></p>
-                </div>
-                <span class="text-xs text-discord-faint whitespace-nowrap">3h ago</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================
-             TAB 2: COMMANDS
-             ======================== -->
-        <section id="tab-commands" class="tab-panel hidden fade-in space-y-6">
-          <div>
-            <h2 class="text-2xl font-bold text-white tracking-tight">Commands</h2>
-            <p class="text-sm text-discord-muted mt-1">Filter and toggle slash commands across Dev-Bot's modular permission folders.</p>
-          </div>
-
-          <!-- Filters & Search -->
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-discord-darker p-4 rounded-xl border border-discord-border/50">
-            <div class="flex flex-wrap items-center gap-2" id="folder-filters">
-              <button data-folder="all" class="folder-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-blurple text-white transition-colors cursor-pointer">All (21)</button>
-              <button data-folder="public" class="folder-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-darkest text-discord-muted hover:text-white transition-colors cursor-pointer">public/</button>
-              <button data-folder="mod" class="folder-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-darkest text-discord-muted hover:text-white transition-colors cursor-pointer">mod/</button>
-              <button data-folder="admin" class="folder-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-darkest text-discord-muted hover:text-white transition-colors cursor-pointer">admin/</button>
-              <button data-folder="dev" class="folder-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-discord-darkest text-discord-muted hover:text-white transition-colors cursor-pointer">dev/</button>
-            </div>
-
-            <div class="relative w-full md:w-64">
-              <svg class="w-4 h-4 text-discord-faint absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input id="command-search" type="text" placeholder="Search commands..." class="w-full pl-9 pr-3 py-2 bg-discord-darkest border border-discord-border/60 rounded-lg text-sm text-white placeholder-discord-faint focus:outline-none focus:ring-2 focus:ring-discord-blurple">
-            </div>
-          </div>
-
-          <!-- Commands Table -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-discord-darkest/60 text-[11px] uppercase tracking-wider text-discord-faint border-b border-discord-border/50">
-                    <th class="px-5 py-3 font-semibold">Command</th>
-                    <th class="px-5 py-3 font-semibold">Folder</th>
-                    <th class="px-5 py-3 font-semibold">Permission</th>
-                    <th class="px-5 py-3 font-semibold">Autocomplete</th>
-                    <th class="px-5 py-3 font-semibold text-right">Enabled</th>
-                  </tr>
-                </thead>
-                <tbody id="commands-tbody" class="divide-y divide-discord-border/40 text-sm"></tbody>
-              </table>
-            </div>
-            <div id="commands-empty" class="hidden p-8 text-center text-sm text-discord-muted">
-              No commands match your current search or folder filter.
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================
-             TAB 3: FORUM TRACKERS
-             ======================== -->
-        <section id="tab-forums" class="tab-panel hidden fade-in space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 class="text-2xl font-bold text-white tracking-tight">Forum Trackers</h2>
-              <p class="text-sm text-discord-muted mt-1">Configure Discord Forum channel IDs and inspect bot permissions for <code class="font-mono text-discord-text">/bug</code> and <code class="font-mono text-discord-text">/suggest</code>.</p>
-            </div>
-            <button id="btn-save-forums" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-discord-green hover:bg-emerald-600 text-white text-sm font-semibold transition-all cursor-pointer">
-              Save Configuration
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Bug Forum Card -->
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-9 h-9 rounded-lg bg-discord-red/15 text-red-400 flex items-center justify-center">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="8" y="6" width="8" height="14" rx="4" />
-                      <path d="M19 7l-3 2M5 7l3 2M19 19l-3-2M5 19l3-2M20 13h-4M4 13h4" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h3 class="font-semibold text-white">Bug Reports Forum</h3>
-                    <p class="text-xs text-discord-faint">Used by /bug with tag autocomplete</p>
-                  </div>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-discord-green/15 text-emerald-400 border border-discord-green/30">Ready</span>
-              </div>
-
-              <div>
-                <label for="input-bug-forum" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">BUG_FORUM_CHANNEL_ID</label>
-                <input id="input-bug-forum" type="text" class="w-full px-3.5 py-2.5 rounded-lg bg-discord-darkest border border-discord-border/60 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple">
-              </div>
-
-              <div class="flex items-center justify-between pt-1">
-                <span class="text-xs text-discord-muted">RequireTag Enforcement</span>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input id="toggle-bug-require-tag" type="checkbox" checked class="sr-only peer">
-                  <div class="w-10 h-5 bg-discord-darkest rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-discord-green"></div>
-                </label>
-              </div>
-
-              <div class="space-y-2 pt-2 border-t border-discord-border/40">
-                <div class="text-xs font-semibold uppercase tracking-wider text-discord-faint">Permission & Flag Checks</div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ ViewChannel</div>
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ SendMessages</div>
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ CreatePublicThreads</div>
-                  <div id="bug-require-tag-status" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-amber-300">• RequireTag: ON</div>
-                </div>
-              </div>
-
-              <div class="pt-2 border-t border-discord-border/40">
-                <div class="text-xs font-semibold uppercase tracking-wider text-discord-faint mb-2">Available Tags</div>
-                <div class="flex flex-wrap gap-2">
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-red/15 text-red-300 border border-discord-red/30">bug</span>
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-yellow/15 text-amber-300 border border-discord-yellow/30">confirmed</span>
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-green/15 text-emerald-300 border border-discord-green/30">solved</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Suggest Forum Card -->
-            <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-9 h-9 rounded-lg bg-discord-blurple/15 text-indigo-300 flex items-center justify-center">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.1V17h6v-.2c0-.8.3-1.6 1-2.1A7 7 0 0 0 12 2z" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h3 class="font-semibold text-white">Suggestions Forum</h3>
-                    <p class="text-xs text-discord-faint">Used by /suggest with tag autocomplete</p>
-                  </div>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-discord-green/15 text-emerald-400 border border-discord-green/30">Ready</span>
-              </div>
-
-              <div>
-                <label for="input-suggest-forum" class="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">SUGGEST_FORUM_CHANNEL_ID</label>
-                <input id="input-suggest-forum" type="text" class="w-full px-3.5 py-2.5 rounded-lg bg-discord-darkest border border-discord-border/60 text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple">
-              </div>
-
-              <div class="flex items-center justify-between pt-1">
-                <span class="text-xs text-discord-muted">RequireTag Enforcement</span>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input id="toggle-suggest-require-tag" type="checkbox" class="sr-only peer">
-                  <div class="w-10 h-5 bg-discord-darkest rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-discord-green"></div>
-                </label>
-              </div>
-
-              <div class="space-y-2 pt-2 border-t border-discord-border/40">
-                <div class="text-xs font-semibold uppercase tracking-wider text-discord-faint">Permission & Flag Checks</div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ ViewChannel</div>
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ SendMessages</div>
-                  <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-emerald-400">✓ CreatePublicThreads</div>
-                  <div id="suggest-require-tag-status" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-discord-muted">• RequireTag: OFF</div>
-                </div>
-              </div>
-
-              <div class="pt-2 border-t border-discord-border/40">
-                <div class="text-xs font-semibold uppercase tracking-wider text-discord-faint mb-2">Available Tags</div>
-                <div class="flex flex-wrap gap-2">
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-blurple/15 text-indigo-300 border border-discord-blurple/30">enhancement</span>
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-yellow/15 text-amber-300 border border-discord-yellow/30">under-review</span>
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-discord-green/15 text-emerald-300 border border-discord-green/30">solved</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================
-             TAB 4: SECURITY & ROLES
-             ======================== -->
-        <section id="tab-security" class="tab-panel hidden fade-in space-y-6">
-          <div>
-            <h2 class="text-2xl font-bold text-white tracking-tight">Security & Roles</h2>
-            <p class="text-sm text-discord-muted mt-1">Manage your <code class="font-mono text-discord-text">DEV_USER_IDS</code> allowlist and review folder-based command access tiers.</p>
-          </div>
-
-          <!-- DEV_USER_IDS Allowlist -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-4">
-            <div>
-              <h3 class="font-semibold text-white">Bot Developer Allowlist (<code class="font-mono text-sm text-indigo-300">DEV_USER_IDS</code>)</h3>
-              <p class="text-xs text-discord-muted mt-1">Only Discord user IDs listed here can execute commands inside <code class="font-mono">src/commands/dev/</code> or access this dashboard when OAuth2 allowlisting is enabled.</p>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input id="input-new-dev-id" type="text" placeholder="Enter 17-20 digit Discord User ID..." class="flex-1 px-3.5 py-2.5 rounded-lg bg-discord-darkest border border-discord-border/60 text-white font-mono text-sm placeholder-discord-faint focus:outline-none focus:ring-2 focus:ring-discord-blurple">
-              <button id="btn-add-dev-id" type="button" class="px-4 py-2.5 rounded-lg bg-discord-blurple hover:bg-discord-blurple-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0">
-                Add User ID
-              </button>
-            </div>
-
-            <div id="dev-ids-list" class="flex flex-wrap gap-2 pt-1"></div>
-          </div>
-
-          <!-- Role Access Matrix -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-discord-border/50">
-              <h3 class="font-semibold text-white">Folder Permission Matrix</h3>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-discord-border/40">
-              <div class="p-5">
-                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-discord-green/15 text-emerald-400 border border-discord-green/30">Public</span>
-                <div class="text-xs font-mono text-discord-faint mt-2">src/commands/public/</div>
-                <p class="text-sm text-discord-muted mt-2">Open to all server members. Includes <code class="font-mono text-xs">/bug</code>, <code class="font-mono text-xs">/suggest</code>, and <code class="font-mono text-xs">/error</code>.</p>
-              </div>
-              <div class="p-5">
-                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-discord-yellow/15 text-amber-300 border border-discord-yellow/30">Mod</span>
-                <div class="text-xs font-mono text-discord-faint mt-2">src/commands/mod/</div>
-                <p class="text-sm text-discord-muted mt-2">Requires <code class="font-mono text-xs">ModerateMembers</code> or <code class="font-mono text-xs">ManageThreads</code>.</p>
-              </div>
-              <div class="p-5">
-                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-discord-red/15 text-red-400 border border-discord-red/30">Admin</span>
-                <div class="text-xs font-mono text-discord-faint mt-2">src/commands/admin/</div>
-                <p class="text-sm text-discord-muted mt-2">Restricted to members with <code class="font-mono text-xs">Administrator</code> permission.</p>
-              </div>
-              <div class="p-5">
-                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-discord-blurple/15 text-indigo-300 border border-discord-blurple/30">Dev</span>
-                <div class="text-xs font-mono text-discord-faint mt-2">src/commands/dev/</div>
-                <p class="text-sm text-discord-muted mt-2">Strictly gated by <code class="font-mono text-xs">DEV_USER_IDS</code> environment allowlist.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================
-             TAB 5: SETTINGS
-             ======================== -->
-        <section id="tab-settings" class="tab-panel hidden fade-in space-y-6">
-          <div>
-            <h2 class="text-2xl font-bold text-white tracking-tight">Settings</h2>
-            <p class="text-sm text-discord-muted mt-1">OAuth2 redirect helper, live <code class="font-mono text-discord-text">.env</code> and JSON config exports, and preferences.</p>
-          </div>
-
-          <!-- OAuth2 Redirect URI Helper -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-3">
-            <h3 class="font-semibold text-white">Discord OAuth2 Redirect URI</h3>
-            <p class="text-xs text-discord-muted">Add this callback URL in the Discord Developer Portal under <strong>OAuth2 → Redirects</strong> when running <code class="font-mono">dashboard/server.js</code>.</p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input id="input-redirect-uri" type="text" readonly class="flex-1 px-3.5 py-2.5 rounded-lg bg-discord-darkest border border-discord-border/60 text-discord-text font-mono text-xs sm:text-sm">
-              <button id="btn-copy-redirect" type="button" class="px-4 py-2.5 rounded-lg bg-discord-elevated hover:bg-discord-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0">
-                Copy URI
-              </button>
-            </div>
-          </div>
-
-          <!-- .env Preview Generator -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="font-semibold text-white">Live <code class="font-mono text-sm">.env</code> Preview Generator</h3>
-                <p class="text-xs text-discord-muted mt-0.5">Reflects your active guild, Forum Tracker IDs, and <code class="font-mono">DEV_USER_IDS</code> allowlist.</p>
-              </div>
-              <div class="flex gap-2">
-                <button id="btn-export-json" type="button" class="px-3.5 py-2 rounded-lg bg-discord-elevated hover:bg-discord-hover text-white text-xs font-semibold transition-colors cursor-pointer">
-                  Export JSON
-                </button>
-                <button id="btn-copy-env" type="button" class="px-3.5 py-2 rounded-lg bg-discord-blurple hover:bg-discord-blurple-hover text-white text-xs font-semibold transition-colors cursor-pointer">
-                  Copy .env
-                </button>
-              </div>
-            </div>
-            <pre id="env-preview" class="p-4 rounded-xl bg-discord-darkest border border-discord-border/60 text-emerald-300 font-mono text-xs leading-relaxed overflow-x-auto"></pre>
-          </div>
-
-          <!-- Preferences -->
-          <div class="bg-discord-darker border border-discord-border/50 rounded-xl p-5 space-y-4">
-            <h3 class="font-semibold text-white">Dashboard Preferences</h3>
-            <div class="flex items-center justify-between py-2 border-b border-discord-border/40">
-              <div>
-                <div class="text-sm font-medium text-white">Discord Dark Mode</div>
-                <div class="text-xs text-discord-faint">Use classic Discord palette (#1e1f22 / #2b2d31 / #313338)</div>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" checked class="sr-only peer" id="pref-dark-mode">
-                <div class="w-11 h-6 bg-discord-darkest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-discord-green"></div>
-              </label>
-            </div>
-            <div class="flex items-center justify-between py-2">
-              <div>
-                <div class="text-sm font-medium text-white">Toast Notifications</div>
-                <div class="text-xs text-discord-faint">Show confirmation popups when saving settings or toggling commands</div>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" checked class="sr-only peer" id="pref-toasts">
-                <div class="w-11 h-6 bg-discord-darkest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-discord-green"></div>
-              </label>
-            </div>
-          </div>
-        </section>
-
+    <main>
+      <div class="topbar">
+        <div>
+          <h1 id="page-title" style="margin:0;font-size:1.45rem;">Overview</h1>
+          <div style="font-size:0.88rem;color:var(--muted);">Live configuration for your Discord support &amp; triage workflows</div>
+        </div>
+        <div class="pills">
+          <span id="pill-mode" class="pill"><span class="dot"></span>Auth</span>
+          <span id="pill-dirty" class="pill dirty" hidden><span class="dot"></span>Unsaved changes</span>
+        </div>
       </div>
+
+      <form id="config-form">
+        <section data-panel="overview">
+          <div class="stats">
+            <div class="card">
+              <div class="stat-label">Target Guild</div>
+              <div id="stat-guild" class="stat-value">—</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Bug Forum</div>
+              <div id="stat-bug" class="stat-value">—</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Suggest Forum</div>
+              <div id="stat-suggest" class="stat-value">—</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:0.4rem;">Quick Actions</div>
+            <div style="color:var(--muted);font-size:0.9rem;">
+              Switch to <strong>Forums &amp; Routing</strong> to edit channel snowflakes, or <strong>Command Folders</strong> to toggle <code>public/</code>, <code>mod/</code>, <code>admin/</code>, and <code>dev/</code>.
+            </div>
+            <div class="actions">
+              <button type="submit">Save Configuration</button>
+              <button type="button" class="btn-ghost" id="reset-btn">Reset Unsaved</button>
+            </div>
+          </div>
+        </section>
+
+        <section data-panel="forums" hidden>
+          <div class="card">
+            <div class="grid-2">
+              <label class="field">Guild ID <input id="guildId" type="text" placeholder="17–20 digit snowflake" /></label>
+              <label class="field">Bug Forum Channel ID <input id="bugForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
+              <label class="field">Suggest Forum Channel ID <input id="suggestForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
+              <div class="toggle-card" style="align-self:center;margin-bottom:0.9rem;">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Require Forum Tag</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">Enforce tag selection on submissions</div>
+                </div>
+                <input id="requireTag" class="switch" type="checkbox" />
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit">Save Configuration</button>
+              <button type="button" class="btn-ghost" id="reset-btn-2">Reset Unsaved</button>
+            </div>
+          </div>
+        </section>
+
+        <section data-panel="folders" hidden>
+          <div class="card">
+            <div class="grid-2">
+              <label class="toggle-card"><span><code>public/</code> — <code>/bug</code>, <code>/suggest</code>, <code>/error</code></span><input id="folder-public" class="switch" type="checkbox" /></label>
+              <label class="toggle-card"><span><code>mod/</code> — <code>/solved</code>, <code>/reopen</code>, <code>/threadinfo</code></span><input id="folder-mod" class="switch" type="checkbox" /></label>
+              <label class="toggle-card"><span><code>admin/</code> — <code>/triage</code></span><input id="folder-admin" class="switch" type="checkbox" /></label>
+              <label class="toggle-card"><span><code>dev/</code> — <code>/status</code>, <code>/reload</code></span><input id="folder-dev" class="switch" type="checkbox" /></label>
+            </div>
+            <div class="actions">
+              <button type="submit">Save Configuration</button>
+            </div>
+          </div>
+        </section>
+
+        <section data-panel="json" hidden>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+              <strong>Live Payload Preview</strong>
+              <button type="button" class="btn-ghost" id="copy-json">Copy JSON</button>
+            </div>
+            <pre id="json-preview" class="json-view"></pre>
+          </div>
+        </section>
+      </form>
+
+      <div id="status" class="toast"></div>
     </main>
   </div>
 
   <script>
-    // ==========================================
-    // DASHBOARD STATE
-    // ==========================================
-    const state = {
-      backendAvailable: false,
-      user: null,
-      activeTab: 'overview',
-      activeFolder: 'all',
-      searchQuery: '',
-      toastsEnabled: true,
-      guildId: '1248590011223344557',
-      guilds: [
-        { id: '1248590011223344557', name: 'AbsentServices Support' },
-        { id: '1248590011223344558', name: 'Dev-Bot Sandbox' },
-        { id: '1248590011223344559', name: 'Node.js Helpers' },
-        { id: '1248590011223344560', name: 'Open Source Builders' },
-      ],
-      stats: {
-        status: 'Online',
-        pingMs: 24,
-        uptime: '14d 6h 42m',
-      },
-      bugForumId: '1248593019283746816',
-      suggestForumId: '1248593192837465092',
-      bugRequireTag: true,
-      suggestRequireTag: false,
-      devUserIds: ['491029384756102938', '829374610293847561'],
-      commands: [
-        // public/
-        { name: 'bug', folder: 'public', permission: 'Everyone', autocomplete: true, enabled: true },
-        { name: 'suggest', folder: 'public', permission: 'Everyone', autocomplete: true, enabled: true },
-        { name: 'error', folder: 'public', permission: 'Everyone', autocomplete: true, enabled: true },
-        { name: 'help', folder: 'public', permission: 'Everyone', autocomplete: false, enabled: true },
-        { name: 'snowflake', folder: 'public', permission: 'Everyone', autocomplete: false, enabled: true },
-        { name: 'timestamp', folder: 'public', permission: 'Everyone', autocomplete: false, enabled: true },
-        { name: 'http', folder: 'public', permission: 'Everyone', autocomplete: false, enabled: true },
-        { name: 'github', folder: 'public', permission: 'Everyone', autocomplete: false, enabled: true },
-        // mod/
-        { name: 'solved', folder: 'mod', permission: 'ManageThreads', autocomplete: false, enabled: true },
-        { name: 'reopen', folder: 'mod', permission: 'ManageThreads', autocomplete: false, enabled: true },
-        { name: 'threadinfo', folder: 'mod', permission: 'ManageThreads', autocomplete: false, enabled: true },
-        { name: 'warn', folder: 'mod', permission: 'ModerateMembers', autocomplete: false, enabled: true },
-        { name: 'timeout', folder: 'mod', permission: 'ModerateMembers', autocomplete: false, enabled: true },
-        { name: 'userinfo', folder: 'mod', permission: 'ModerateMembers', autocomplete: false, enabled: true },
-        // admin/
-        { name: 'triage', folder: 'admin', permission: 'Administrator', autocomplete: false, enabled: true },
-        { name: 'announce', folder: 'admin', permission: 'Administrator', autocomplete: false, enabled: true },
-        { name: 'serverinfo', folder: 'admin', permission: 'Administrator', autocomplete: false, enabled: true },
-        { name: 'purge', folder: 'admin', permission: 'Administrator', autocomplete: false, enabled: true },
-        { name: 'slowmode', folder: 'admin', permission: 'Administrator', autocomplete: false, enabled: true },
-        // dev/
-        { name: 'status', folder: 'dev', permission: 'DEV_USER_IDS', autocomplete: false, enabled: true },
-        { name: 'reload', folder: 'dev', permission: 'DEV_USER_IDS', autocomplete: false, enabled: true },
-      ],
-    };
+    const SNOWFLAKE_RE = /^\d{17,20}$/;
+    const FOLDERS = ['public', 'mod', 'admin', 'dev'];
+    let savedSnapshot = '';
 
-    // ==========================================
-    // HELPERS
-    // ==========================================
-    function showToast(message, type = 'success') {
-      if (!state.toastsEnabled) return;
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const borderColor =
-        type === 'error'
-          ? 'border-discord-red/60 text-red-200'
-          : type === 'info'
-          ? 'border-discord-blurple/60 text-indigo-200'
-          : 'border-discord-green/60 text-emerald-200';
-
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-discord-darkest border ${borderColor} shadow-2xl text-sm font-medium fade-in`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        toast.style.transition = 'all 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 2800);
+    const params = new URLSearchParams(window.location.search);
+    const authErr = params.get('auth_error');
+    if (authErr) {
+      const el = document.getElementById('auth-error');
+      el.textContent = `Discord sign-in failed: ${authErr}`;
+      el.hidden = false;
     }
 
-    function copyText(text, label) {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast(`${label} copied to clipboard!`, 'success');
-      } catch (_err) {
-        showToast(`Could not copy ${label}.`, 'error');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    function getFolderBadgeClass(folder) {
-      switch (folder) {
-        case 'public':
-          return 'bg-discord-green/15 text-emerald-400 border-discord-green/30';
-        case 'mod':
-          return 'bg-discord-yellow/15 text-amber-300 border-discord-yellow/30';
-        case 'admin':
-          return 'bg-discord-red/15 text-red-400 border-discord-red/30';
-        case 'dev':
-          return 'bg-discord-blurple/15 text-indigo-300 border-discord-blurple/30';
-        default:
-          return 'bg-discord-darkest text-discord-muted border-discord-border/50';
+    function showView(id) {
+      for (const v of ['logged-out', 'forbidden', 'app']) {
+        document.getElementById(v).hidden = v !== id;
       }
     }
 
-    function getInitials(name) {
-      if (!name) return 'DB';
-      return name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(part => part[0]?.toUpperCase() || '')
-        .join('') || 'DB';
+    function setTab(tab) {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+      document.querySelectorAll('section[data-panel]').forEach(sec => { sec.hidden = sec.dataset.panel !== tab; });
+      const titles = { overview: 'Overview', forums: 'Forums & Routing', folders: 'Command Folders', json: 'Config JSON' };
+      document.getElementById('page-title').textContent = titles[tab] || 'Dashboard';
     }
 
-    // ==========================================
-    // BACKEND API INTEGRATION
-    // ==========================================
-    async function checkBackendSession() {
-      const badge = document.getElementById('auth-mode-badge');
-      const label = document.getElementById('btn-login-label');
-      const errorBanner = document.getElementById('auth-error-banner');
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
 
-      const params = new URLSearchParams(window.location.search);
-      const authError = params.get('auth_error');
-      if (authError) {
-        errorBanner.textContent = `Discord OAuth2 sign-in failed: ${authError}`;
-        errorBanner.classList.remove('hidden');
+    function readPayload() {
+      const enabledFolders = {};
+      let activeCount = 0;
+      for (const f of FOLDERS) {
+        const checked = document.getElementById(`folder-${f}`).checked;
+        enabledFolders[f] = checked;
+        if (checked) activeCount += 1;
       }
-
-      try {
-        const res = await fetch('/api/me', { credentials: 'include' });
-        if (res.status === 401) {
-          state.backendAvailable = true;
-          badge.textContent = 'OAuth2 Backend Ready';
-          label.textContent = 'Continue with Discord OAuth2';
-          return;
-        }
-        if (res.ok) {
-          const data = await res.json();
-          state.backendAvailable = true;
-          state.user = data.user;
-          if (Array.isArray(data.guilds) && data.guilds.length > 0) {
-            state.guilds = data.guilds;
-            state.guildId = data.guilds[0].id;
-          }
-          await loadBackendConfig();
-          enterDashboard();
-          return;
-        }
-      } catch (_err) {
-        // Standalone file:// or static hosting without Express backend
-      }
-
-      state.backendAvailable = false;
-      badge.textContent = 'Standalone Demo Mode';
-      label.textContent = 'Sign in with Discord (Demo)';
+      document.getElementById('folder-count').textContent = `${activeCount}/${FOLDERS.length}`;
+      return {
+        guildId: document.getElementById('guildId').value.trim(),
+        bugForumChannelId: document.getElementById('bugForumChannelId').value.trim(),
+        suggestForumChannelId: document.getElementById('suggestForumChannelId').value.trim(),
+        requireTag: document.getElementById('requireTag').checked,
+        enabledFolders,
+      };
     }
 
-    async function loadBackendConfig() {
-      if (!state.backendAvailable) return;
-      try {
-        const res = await fetch(`/api/config?guildId=${encodeURIComponent(state.guildId)}`, {
-          credentials: 'include',
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.bugForumId !== undefined) state.bugForumId = data.bugForumId;
-        if (data.suggestForumId !== undefined) state.suggestForumId = data.suggestForumId;
-        if (typeof data.bugRequireTag === 'boolean') state.bugRequireTag = data.bugRequireTag;
-        if (typeof data.suggestRequireTag === 'boolean') state.suggestRequireTag = data.suggestRequireTag;
-        if (Array.isArray(data.devUserIds)) state.devUserIds = data.devUserIds;
-        if (Array.isArray(data.commands) && data.commands.length > 0) state.commands = data.commands;
-        if (data.stats) {
-          state.stats = { ...state.stats, ...data.stats };
-        }
-      } catch (err) {
-        console.error('[WARN] Failed loading config from API:', err);
+    function syncUi() {
+      const payload = readPayload();
+      for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId']) {
+        const input = document.getElementById(id);
+        const val = input.value.trim();
+        input.classList.toggle('invalid', val !== '' && !SNOWFLAKE_RE.test(val));
       }
+      document.getElementById('stat-guild').textContent = payload.guildId || 'Not set';
+      document.getElementById('stat-bug').textContent = payload.bugForumChannelId || 'Not set';
+      document.getElementById('stat-suggest').textContent = payload.suggestForumChannelId || 'Not set';
+      document.getElementById('json-preview').textContent = JSON.stringify(payload, null, 2);
+      document.getElementById('pill-dirty').hidden = JSON.stringify(payload) === savedSnapshot;
     }
 
-    async function saveBackendConfig() {
-      if (!state.backendAvailable) return;
+    function applyConfig(cfg) {
+      document.getElementById('guildId').value = cfg.guildId || '';
+      document.getElementById('bugForumChannelId').value = cfg.bugForumChannelId || '';
+      document.getElementById('suggestForumChannelId').value = cfg.suggestForumChannelId || '';
+      document.getElementById('requireTag').checked = Boolean(cfg.requireTag);
+      for (const f of FOLDERS) document.getElementById(`folder-${f}`).checked = Boolean(cfg.enabledFolders?.[f]);
+      savedSnapshot = JSON.stringify(readPayload());
+      syncUi();
+    }
+
+    async function logout() {
+      await fetch('/auth/logout', { method: 'POST' });
+      window.location.reload();
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', logout);
+    document.getElementById('logout-denied').addEventListener('click', logout);
+    for (const id of ['reset-btn', 'reset-btn-2']) {
+      document.getElementById(id)?.addEventListener('click', () => {
+        if (savedSnapshot) applyConfig(JSON.parse(savedSnapshot));
+      });
+    }
+
+    document.getElementById('copy-json').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('json-preview').textContent);
+      const statusEl = document.getElementById('status');
+      statusEl.className = 'toast';
+      statusEl.textContent = 'Copied JSON payload to clipboard.';
+    });
+
+    document.getElementById('config-form').addEventListener('input', syncUi);
+    document.getElementById('config-form').addEventListener('change', syncUi);
+    document.getElementById('config-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('status');
+      statusEl.className = 'toast';
+      statusEl.textContent = 'Saving...';
       try {
         const res = await fetch('/api/config', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            guildId: state.guildId,
-            bugForumId: state.bugForumId,
-            suggestForumId: state.suggestForumId,
-            bugRequireTag: state.bugRequireTag,
-            suggestRequireTag: state.suggestRequireTag,
-            devUserIds: state.devUserIds,
-            commands: state.commands,
-          }),
+          body: JSON.stringify(readPayload()),
         });
-        if (!res.ok) {
-          showToast('Backend rejected config update.', 'error');
-          return;
-        }
-        showToast('Synced configuration to Dev-Bot backend.', 'success');
-      } catch (_err) {
-        showToast('Failed to reach backend API.', 'error');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save config.');
+        applyConfig(data.config);
+        statusEl.textContent = 'Saved to dashboard/config.json.';
+      } catch (err) {
+        statusEl.className = 'toast err';
+        statusEl.textContent = err.message;
       }
-    }
-
-    // ==========================================
-    // RENDER FUNCTIONS
-    // ==========================================
-    function renderGuilds() {
-      const select = document.getElementById('guild-selector');
-      select.innerHTML = state.guilds
-        .map(g => `<option value="${g.id}" ${g.id === state.guildId ? 'selected' : ''}>${g.name}</option>`)
-        .join('');
-      document.getElementById('kpi-guilds').textContent = String(state.guilds.length);
-    }
-
-    function renderUserProfile() {
-      const user = state.user || {
-        username: 'AbsentServices',
-        role: 'Bot Developer',
-        avatarUrl: '',
-      };
-      document.getElementById('user-name').textContent = user.username;
-      document.getElementById('user-role-badge').textContent = user.role || 'Bot Developer';
-
-      const avatarImg = document.getElementById('user-avatar');
-      const initialsEl = document.getElementById('user-initials');
-      if (user.avatarUrl) {
-        avatarImg.src = user.avatarUrl;
-        avatarImg.classList.remove('hidden');
-        initialsEl.classList.add('hidden');
-      } else {
-        initialsEl.textContent = getInitials(user.username);
-        initialsEl.classList.remove('hidden');
-        avatarImg.classList.add('hidden');
-      }
-
-      document.getElementById('sidebar-mode-label').textContent = state.backendAvailable
-        ? `Online • ${state.stats.pingMs}ms`
-        : 'Online • Demo';
-      document.getElementById('kpi-status').textContent = state.stats.status;
-      document.getElementById('kpi-ping').textContent = `${state.stats.pingMs}ms`;
-      document.getElementById('kpi-uptime').textContent = state.stats.uptime;
-    }
-
-    function renderCommands() {
-      const tbody = document.getElementById('commands-tbody');
-      const empty = document.getElementById('commands-empty');
-      const query = state.searchQuery.trim().toLowerCase();
-
-      const filtered = state.commands.filter(cmd => {
-        const matchesFolder = state.activeFolder === 'all' || cmd.folder === state.activeFolder;
-        const matchesSearch =
-          !query ||
-          cmd.name.toLowerCase().includes(query) ||
-          cmd.folder.toLowerCase().includes(query) ||
-          cmd.permission.toLowerCase().includes(query);
-        return matchesFolder && matchesSearch;
-      });
-
-      tbody.innerHTML = '';
-
-      if (filtered.length === 0) {
-        empty.classList.remove('hidden');
-      } else {
-        empty.classList.add('hidden');
-        filtered.forEach(cmd => {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-discord-hover/30 transition-colors';
-          tr.innerHTML = `
-            <td class="px-5 py-3.5 font-mono font-semibold text-white">/${cmd.name}</td>
-            <td class="px-5 py-3.5">
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono border ${getFolderBadgeClass(cmd.folder)}">
-                ${cmd.folder}/
-              </span>
-            </td>
-            <td class="px-5 py-3.5 text-discord-muted font-mono text-xs">${cmd.permission}</td>
-            <td class="px-5 py-3.5">
-              ${
-                cmd.autocomplete
-                  ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-discord-blurple/15 text-indigo-300 border border-discord-blurple/30">⚡ Active</span>'
-                  : '<span class="text-xs text-discord-faint">—</span>'
-              }
-            </td>
-            <td class="px-5 py-3.5 text-right">
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" ${cmd.enabled ? 'checked' : ''} data-cmd="${cmd.name}" class="cmd-toggle sr-only peer">
-                <div class="w-10 h-5 bg-discord-darkest rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-discord-green"></div>
-              </label>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-
-        tbody.querySelectorAll('.cmd-toggle').forEach(checkbox => {
-          checkbox.addEventListener('change', event => {
-            const cmdName = event.target.dataset.cmd;
-            const target = state.commands.find(c => c.name === cmdName);
-            if (target) {
-              target.enabled = event.target.checked;
-              updateCommandCounters();
-              saveBackendConfig();
-              showToast(`/${cmdName} ${target.enabled ? 'enabled' : 'disabled'}.`, target.enabled ? 'success' : 'info');
-            }
-          });
-        });
-      }
-
-      updateCommandCounters();
-    }
-
-    function updateCommandCounters() {
-      const enabledCount = state.commands.filter(c => c.enabled).length;
-      const totalCount = state.commands.length;
-      document.getElementById('kpi-enabled-commands').textContent = `${enabledCount} / ${totalCount}`;
-      document.getElementById('sidebar-cmd-count').textContent = `${enabledCount}`;
-      const allBtn = document.querySelector('.folder-filter-btn[data-folder="all"]');
-      if (allBtn) allBtn.textContent = `All (${totalCount})`;
-    }
-
-    function renderForumInputs() {
-      document.getElementById('input-bug-forum').value = state.bugForumId;
-      document.getElementById('input-suggest-forum').value = state.suggestForumId;
-      document.getElementById('toggle-bug-require-tag').checked = state.bugRequireTag;
-      document.getElementById('toggle-suggest-require-tag').checked = state.suggestRequireTag;
-
-      const bugStatus = document.getElementById('bug-require-tag-status');
-      bugStatus.textContent = state.bugRequireTag ? '• RequireTag: ON' : '• RequireTag: OFF';
-      bugStatus.className = state.bugRequireTag
-        ? 'flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-amber-300'
-        : 'flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-discord-muted';
-
-      const suggestStatus = document.getElementById('suggest-require-tag-status');
-      suggestStatus.textContent = state.suggestRequireTag ? '• RequireTag: ON' : '• RequireTag: OFF';
-      suggestStatus.className = state.suggestRequireTag
-        ? 'flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-amber-300'
-        : 'flex items-center gap-2 px-3 py-2 rounded-lg bg-discord-darkest/70 text-discord-muted';
-    }
-
-    function renderDevIds() {
-      const container = document.getElementById('dev-ids-list');
-      container.innerHTML = '';
-
-      if (state.devUserIds.length === 0) {
-        container.innerHTML = '<span class="text-xs text-discord-faint">No developer IDs configured.</span>';
-        return;
-      }
-
-      state.devUserIds.forEach(id => {
-        const chip = document.createElement('div');
-        chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-discord-darkest border border-discord-border/60 font-mono text-xs text-white';
-        chip.innerHTML = `
-          <span>${id}</span>
-          <button type="button" data-remove-id="${id}" class="text-discord-faint hover:text-discord-red transition-colors cursor-pointer" title="Remove ID">×</button>
-        `;
-        container.appendChild(chip);
-      });
-
-      container.querySelectorAll('[data-remove-id]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const removeId = btn.dataset.removeId;
-          state.devUserIds = state.devUserIds.filter(i => i !== removeId);
-          renderDevIds();
-          renderEnvPreview();
-          saveBackendConfig();
-          showToast(`Removed ${removeId} from DEV_USER_IDS.`, 'info');
-        });
-      });
-    }
-
-    function renderEnvPreview() {
-      const preview = document.getElementById('env-preview');
-      preview.textContent = [
-        '# Dev-Bot Environment Configuration',
-        'DISCORD_TOKEN=your_discord_bot_token_here',
-        'CLIENT_ID=1248590011223344556',
-        `GUILD_ID=${state.guildId}`,
-        `DEV_USER_IDS=${state.devUserIds.join(',')}`,
-        `BUG_FORUM_CHANNEL_ID=${state.bugForumId}`,
-        `SUGGEST_FORUM_CHANNEL_ID=${state.suggestForumId}`,
-      ].join('\n');
-    }
-
-    function enterDashboard() {
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('dashboard-app').classList.remove('hidden');
-      renderGuilds();
-      renderUserProfile();
-      renderForumInputs();
-      renderCommands();
-      renderDevIds();
-      renderEnvPreview();
-    }
-
-    function switchTab(tabId) {
-      state.activeTab = tabId;
-      document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.add('hidden');
-      });
-      const activePanel = document.getElementById(`tab-${tabId}`);
-      if (activePanel) activePanel.classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isCurrent = btn.dataset.tab === tabId;
-        btn.classList.toggle('bg-discord-hover', isCurrent);
-        btn.classList.toggle('text-white', isCurrent);
-        btn.classList.toggle('text-discord-muted', !isCurrent);
-      });
-
-      document.getElementById('sidebar').classList.add('-translate-x-full');
-      document.getElementById('sidebar-backdrop').classList.add('hidden');
-    }
-
-    // ==========================================
-    // INITIALIZE EVENTS
-    // ==========================================
-    document.addEventListener('DOMContentLoaded', () => {
-      const defaultCallback = `${window.location.origin}/auth/discord/callback`;
-      document.getElementById('input-redirect-uri').value = defaultCallback;
-
-      // Discord OAuth2 Sign In (real backend redirect or standalone demo)
-      document.getElementById('btn-discord-login').addEventListener('click', () => {
-        if (state.backendAvailable) {
-          window.location.href = '/auth/discord';
-          return;
-        }
-        state.user = { username: 'AbsentServices', role: 'Bot Developer', avatarUrl: '' };
-        enterDashboard();
-        showToast('Signed in as AbsentServices (Demo Mode)', 'success');
-      });
-
-      // Sign Out
-      document.getElementById('btn-sign-out').addEventListener('click', async () => {
-        if (state.backendAvailable) {
-          await fetch('/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-        }
-        state.user = null;
-        document.getElementById('dashboard-app').classList.add('hidden');
-        document.getElementById('login-screen').classList.remove('hidden');
-        showToast('Signed out of Dev-Bot Dashboard.', 'info');
-      });
-
-      // Guild selector
-      document.getElementById('guild-selector').addEventListener('change', async event => {
-        state.guildId = event.target.value;
-        await loadBackendConfig();
-        renderForumInputs();
-        renderCommands();
-        renderEnvPreview();
-        showToast('Switched active guild context.', 'info');
-      });
-
-      // Sidebar Nav
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      // Mobile Menu Toggle
-      document.getElementById('btn-mobile-menu').addEventListener('click', () => {
-        document.getElementById('sidebar').classList.remove('-translate-x-full');
-        document.getElementById('sidebar-backdrop').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-sidebar').addEventListener('click', () => {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('sidebar-backdrop').classList.add('hidden');
-      });
-      document.getElementById('sidebar-backdrop').addEventListener('click', () => {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('sidebar-backdrop').classList.add('hidden');
-      });
-
-      // Sync Config
-      document.getElementById('btn-sync-api').addEventListener('click', async () => {
-        if (!state.backendAvailable) {
-          showToast('Standalone demo mode — no backend API connected.', 'info');
-          return;
-        }
-        await loadBackendConfig();
-        renderForumInputs();
-        renderCommands();
-        renderDevIds();
-        renderEnvPreview();
-        showToast('Synced latest config from backend.', 'success');
-      });
-
-      // Config Self-Check
-      document.getElementById('btn-self-check').addEventListener('click', () => {
-        const panel = document.getElementById('self-check-panel');
-        const results = document.getElementById('self-check-results');
-        const timestamp = document.getElementById('self-check-timestamp');
-        const snowflakeRegex = /^\d{17,20}$/;
-
-        const checks = [
-          { label: 'DISCORD_TOKEN', ok: true, msg: 'Present (valid token format)' },
-          { label: 'CLIENT_ID', ok: true, msg: '1248590011223344556 (snowflake OK)' },
-          {
-            label: 'BUG_FORUM_CHANNEL_ID',
-            ok: snowflakeRegex.test(state.bugForumId),
-            msg: snowflakeRegex.test(state.bugForumId)
-              ? `${state.bugForumId} (GuildForum OK)`
-              : 'Invalid snowflake format',
-          },
-          {
-            label: 'SUGGEST_FORUM_CHANNEL_ID',
-            ok: snowflakeRegex.test(state.suggestForumId),
-            msg: snowflakeRegex.test(state.suggestForumId)
-              ? `${state.suggestForumId} (GuildForum OK)`
-              : 'Invalid snowflake format',
-          },
-        ];
-
-        results.innerHTML = checks
-          .map(
-            item => `
-            <div class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-discord-darkest border ${
-              item.ok ? 'border-discord-green/30' : 'border-discord-red/40'
-            }">
-              <span class="text-white font-semibold">${item.label}</span>
-              <span class="${item.ok ? 'text-emerald-400' : 'text-red-400'}">${item.ok ? '✓' : '✗'} ${item.msg}</span>
-            </div>
-          `,
-          )
-          .join('');
-
-        timestamp.textContent = `Last run: ${new Date().toLocaleTimeString()}`;
-        panel.classList.remove('hidden');
-        showToast('Config self-check completed.', 'success');
-      });
-
-      // Folder Filters
-      document.querySelectorAll('.folder-filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeFolder = btn.dataset.folder;
-          document.querySelectorAll('.folder-filter-btn').forEach(b => {
-            const active = b.dataset.folder === state.activeFolder;
-            b.classList.toggle('bg-discord-blurple', active);
-            b.classList.toggle('text-white', active);
-            b.classList.toggle('bg-discord-darkest', !active);
-            b.classList.toggle('text-discord-muted', !active);
-          });
-          renderCommands();
-        });
-      });
-
-      // Command Search
-      document.getElementById('command-search').addEventListener('input', event => {
-        state.searchQuery = event.target.value;
-        renderCommands();
-      });
-
-      // Forum RequireTag toggles & Save
-      document.getElementById('toggle-bug-require-tag').addEventListener('change', event => {
-        state.bugRequireTag = event.target.checked;
-        renderForumInputs();
-      });
-      document.getElementById('toggle-suggest-require-tag').addEventListener('change', event => {
-        state.suggestRequireTag = event.target.checked;
-        renderForumInputs();
-      });
-      document.getElementById('btn-save-forums').addEventListener('click', async () => {
-        state.bugForumId = document.getElementById('input-bug-forum').value.trim();
-        state.suggestForumId = document.getElementById('input-suggest-forum').value.trim();
-        renderEnvPreview();
-        await saveBackendConfig();
-        showToast('Forum tracker configuration saved!', 'success');
-      });
-
-      // Add DEV_USER_ID
-      document.getElementById('btn-add-dev-id').addEventListener('click', async () => {
-        const input = document.getElementById('input-new-dev-id');
-        const value = input.value.trim();
-        if (!/^\d{17,20}$/.test(value)) {
-          showToast('Enter a valid 17-20 digit Discord User ID.', 'error');
-          return;
-        }
-        if (state.devUserIds.includes(value)) {
-          showToast('That User ID is already in DEV_USER_IDS.', 'info');
-          return;
-        }
-        state.devUserIds.push(value);
-        input.value = '';
-        renderDevIds();
-        renderEnvPreview();
-        await saveBackendConfig();
-        showToast(`Added ${value} to DEV_USER_IDS.`, 'success');
-      });
-
-      // Copy Redirect URI, .env, Export JSON
-      document.getElementById('btn-copy-redirect').addEventListener('click', () => {
-        copyText(document.getElementById('input-redirect-uri').value, 'Redirect URI');
-      });
-      document.getElementById('btn-copy-env').addEventListener('click', () => {
-        copyText(document.getElementById('env-preview').textContent, '.env snippet');
-      });
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const payload = JSON.stringify(
-          {
-            guildId: state.guildId,
-            bugForumId: state.bugForumId,
-            suggestForumId: state.suggestForumId,
-            bugRequireTag: state.bugRequireTag,
-            suggestRequireTag: state.suggestRequireTag,
-            devUserIds: state.devUserIds,
-            commands: state.commands,
-          },
-          null,
-          2,
-        );
-        copyText(payload, 'Dashboard JSON config');
-      });
-
-      // Preferences
-      document.getElementById('pref-toasts').addEventListener('change', event => {
-        state.toastsEnabled = event.target.checked;
-      });
-      document.getElementById('pref-dark-mode').addEventListener('change', event => {
-        showToast(
-          event.target.checked ? 'Discord dark theme enabled.' : 'Discord dark theme locked for Dev-Bot preview.',
-          'info',
-        );
-      });
-
-      // Detect backend OAuth2 session on load
-      checkBackendSession();
     });
+
+    async function boot() {
+      try {
+        const meRes = await fetch('/api/me');
+        if (meRes.status === 401) return showView('logged-out');
+        const { user } = await meRes.json();
+
+        if (!user.authorized) {
+          document.getElementById('forbidden-reason').textContent = user.inTargetGuild
+            ? 'Your account is in the server, but does not have Administrator permissions.'
+            : 'Account is not a member of the configured GUILD_ID.';
+          return showView('forbidden');
+        }
+
+        document.getElementById('username').textContent = user.globalName || user.username;
+        document.getElementById('userid').textContent = user.id;
+        if (user.avatar) {
+          const av = document.getElementById('avatar');
+          av.src = user.avatar;
+          av.hidden = false;
+        }
+
+        const modePill = document.getElementById('pill-mode');
+        modePill.classList.add(user.devBypass ? 'warn' : 'ok');
+        modePill.innerHTML = `<span class="dot"></span>${user.devBypass ? 'DEV BYPASS (local)' : 'Admin verified'}`;
+
+        const cfgRes = await fetch('/api/config');
+        const { config } = await cfgRes.json();
+        applyConfig(config);
+        showView('app');
+      } catch (err) {
+        const el = document.getElementById('auth-error');
+        el.textContent = `Could not connect to dashboard API: ${err.message}`;
+        el.hidden = false;
+        showView('logged-out');
+      }
+    }
+
+    boot();
   </script>
 </body>
 </html>
