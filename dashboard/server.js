@@ -1,5 +1,4 @@
 const path = require('node:path');
-const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const crypto = require('node:crypto');
 const express = require('express');
@@ -14,20 +13,18 @@ const CONFIG_PATH = path.join(__dirname, 'config.json');
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID || process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
 const REDIRECT_URI =
-  process.env.DISCORD_REDIRECT_URI || `http://localhost:${PORT}/auth/discord/callback`;
-const SESSION_SECRET = process.env.SESSION_SECRET;
+  process.env.DISCORD_REDIRECT_URI || `http://127.0.0.1:${PORT}/auth/discord/callback`;
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TARGET_GUILD_ID = (process.env.GUILD_ID || '').trim();
 
-const ALLOWED_DEV_IDS = new Set(
-  (process.env.DEV_USER_IDS || '')
-    .split(',')
-    .map(id => id.trim())
-    .filter(Boolean),
-);
+const IS_PROD = process.env.NODE_ENV === 'production';
+const DEV_BYPASS_ENABLED = !IS_PROD && process.env.DASHBOARD_DEV_BYPASS === '1';
+const ADMIN_PERMISSION = 1n << 3n; // Administrator (0x8)
+const SNOWFLAKE_RE = /^\d{17,20}$/;
 
-if (!CLIENT_ID || !CLIENT_SECRET || !SESSION_SECRET) {
+if (!DEV_BYPASS_ENABLED && (!CLIENT_ID || !CLIENT_SECRET)) {
   console.error(
-    '[DASHBOARD] Missing DISCORD_CLIENT_ID (or CLIENT_ID), DISCORD_CLIENT_SECRET, or SESSION_SECRET.',
+    '[DASHBOARD] Missing DISCORD_CLIENT_ID (or CLIENT_ID) or DISCORD_CLIENT_SECRET for OAuth2 mode.',
   );
   process.exit(1);
 }
@@ -44,6 +41,43 @@ const DEFAULT_CONFIG = {
     dev: true,
   },
 };
+
+function hasGuildAdmin(guild) {
+  if (!guild) return false;
+  if (guild.owner) return true;
+  try {
+    return (BigInt(guild.permissions || '0') & ADMIN_PERMISSION) === ADMIN_PERMISSION;
+  } catch {
+    return false;
+  }
+}
+
+function normalizeIp(ip) {
+  if (!ip) return '';
+  return ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+}
+
+function isLoopbackRequest(req) {
+  const remoteIp = normalizeIp(req.socket?.remoteAddress || req.ip || '');
+  const isLoopbackIp = remoteIp === '127.0.0.1' || remoteIp === '::1';
+  const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
+  const isLocalHost =
+    hostHeader === 'localhost' || hostHeader === '127.0.0.1' || hostHeader === '[::1]';
+  return isLoopbackIp && isLocalHost && !req.headers['x-forwarded-for'];
+}
+
+function buildDevBypassUser() {
+  return {
+    id: 'local-dev-admin',
+    username: 'local-dev',
+    globalName: 'Local Dev Admin',
+    avatar: null,
+    authorized: true,
+    inTargetGuild: true,
+    isGuildAdmin: true,
+    devBypass: true,
+  };
+}
 
 async function loadConfig() {
   try {
@@ -72,7 +106,7 @@ async function saveConfig(nextConfig) {
   await fsp.rename(tmpPath, CONFIG_PATH);
 }
 
-app.set('trust proxy', 1);
+app.set('trust proxy', IS_PROD ? 1 : 0);
 app.use(express.json({ limit: '64kb' }));
 app.use(
   session({
@@ -83,23 +117,48 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: IS_PROD,
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
   }),
 );
 
+function ensureUser(req) {
+  if (DEV_BYPASS_ENABLED && isLoopbackRequest(req)) {
+    req.session.user = buildDevBypassUser();
+    return req.session.user;
+  }
+  return req.session?.user || null;
+}
+
 function requireAuth(req, res, next) {
-  if (!req.session?.user) {
+  const user = ensureUser(req);
+  if (!user) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
-  if (!req.session.user.authorized) {
-    return res.status(403).json({ error: 'Forbidden: account not allowlisted' });
+  if (!user.authorized) {
+    return res.status(403).json({
+      error: 'Forbidden: requires Administrator permission in the target guild',
+    });
   }
   return next();
 }
 
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    mode: DEV_BYPASS_ENABLED ? 'dev-bypass' : 'oauth2',
+    targetGuildId: TARGET_GUILD_ID || null,
+    botTokenPresent: Boolean(process.env.DISCORD_TOKEN),
+  });
+});
+
 app.get('/auth/discord', (req, res) => {
+  if (DEV_BYPASS_ENABLED && isLoopbackRequest(req)) {
+    req.session.user = buildDevBypassUser();
+    return res.redirect('/');
+  }
+
   const state = crypto.randomBytes(24).toString('hex');
   req.session.oauthState = state;
 
@@ -121,7 +180,7 @@ app.get('/auth/discord/callback', async (req, res) => {
     return res.redirect(`/?auth_error=${encodeURIComponent(String(error))}`);
   }
   if (!code || !state || state !== req.session.oauthState) {
-    return res.status(400).send('Invalid or expired OAuth2 state.');
+    return res.redirect('/?auth_error=invalid_state');
   }
   delete req.session.oauthState;
 
@@ -139,7 +198,7 @@ app.get('/auth/discord/callback', async (req, res) => {
     });
 
     if (!tokenRes.ok) {
-      return res.status(502).send('Failed to exchange OAuth2 code with Discord.');
+      return res.redirect('/?auth_error=token_exchange_failed');
     }
 
     const tokenData = await tokenRes.json();
@@ -151,17 +210,18 @@ app.get('/auth/discord/callback', async (req, res) => {
     ]);
 
     if (!userRes.ok || !guildsRes.ok) {
-      return res.status(502).send('Failed to fetch Discord profile or guilds.');
+      return res.redirect('/?auth_error=discord_fetch_failed');
     }
 
     const user = await userRes.json();
     const guilds = await guildsRes.json();
-
-    const inTargetGuild = TARGET_GUILD_ID
-      ? guilds.some(g => g.id === TARGET_GUILD_ID)
-      : true;
-    const isAllowlisted =
-      ALLOWED_DEV_IDS.size > 0 ? ALLOWED_DEV_IDS.has(user.id) : false;
+    const targetGuild = TARGET_GUILD_ID
+      ? guilds.find(g => g.id === TARGET_GUILD_ID)
+      : null;
+    const inTargetGuild = TARGET_GUILD_ID ? Boolean(targetGuild) : true;
+    const isGuildAdmin = TARGET_GUILD_ID
+      ? hasGuildAdmin(targetGuild)
+      : guilds.some(hasGuildAdmin);
 
     req.session.user = {
       id: user.id,
@@ -170,21 +230,16 @@ app.get('/auth/discord/callback', async (req, res) => {
       avatar: user.avatar
         ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=128`
         : null,
-      authorized: inTargetGuild && isAllowlisted,
+      authorized: inTargetGuild && isGuildAdmin,
       inTargetGuild,
-      guilds: guilds.map(g => ({
-        id: g.id,
-        name: g.name,
-        icon: g.icon
-          ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=64`
-          : null,
-      })),
+      isGuildAdmin,
+      devBypass: false,
     };
 
     return res.redirect('/');
   } catch (err) {
     console.error('[DASHBOARD] OAuth2 callback error:', err);
-    return res.status(500).send('OAuth2 authentication error.');
+    return res.redirect('/?auth_error=server_error');
   }
 });
 
@@ -196,10 +251,11 @@ app.post('/auth/logout', (req, res) => {
 });
 
 app.get('/api/me', (req, res) => {
-  if (!req.session?.user) {
+  const user = ensureUser(req);
+  if (!user) {
     return res.status(401).json({ authenticated: false });
   }
-  return res.json({ authenticated: true, user: req.session.user });
+  return res.json({ authenticated: true, user });
 });
 
 app.get('/api/config', requireAuth, async (req, res) => {
@@ -207,14 +263,13 @@ app.get('/api/config', requireAuth, async (req, res) => {
   res.json({
     config,
     meta: {
-      devUserIdsCount: ALLOWED_DEV_IDS.size,
+      devBypassActive: DEV_BYPASS_ENABLED && isLoopbackRequest(req),
       targetGuildId: TARGET_GUILD_ID || null,
       botTokenPresent: Boolean(process.env.DISCORD_TOKEN),
+      updatedAt: new Date().toISOString(),
     },
   });
 });
-
-const SNOWFLAKE_RE = /^\d{17,20}$/;
 
 app.put('/api/config', requireAuth, async (req, res) => {
   const body = req.body || {};
@@ -257,11 +312,12 @@ app.put('/api/config', requireAuth, async (req, res) => {
   }
 });
 
-// Serve static UI files (index.html) without exposing server.js or config.json
 app.use(express.static(path.join(__dirname), { index: 'index.html' }));
 
 app.listen(PORT, () => {
-  console.log(`[DASHBOARD] Listening on http://localhost:${PORT}`);
+  console.log(
+    `[DASHBOARD] Listening on http://127.0.0.1:${PORT}${DEV_BYPASS_ENABLED ? ' (DEV BYPASS: localhost only)' : ' (OAuth2 mode)'}`,
+  );
 });
 
 module.exports = app;
