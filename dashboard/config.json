@@ -2,7 +2,7 @@
   "guildId": "1390127278775730249",
   "bugForumChannelId": "1585817755612094567",
   "suggestForumChannelId": "1585817829704474765",
-  "requireTag": true,
+  "requireTag": false,
   "enabledFolders": {
     "public": true,
     "mod": true,

@@ -1,22 +1,14 @@
-/*const fs = require('node:fs');*/
-/*const path = require('node:path');
-const { Client, Collection, GatewayIntentBits, Events } = require('discord.js');
-const getCommandFiles = require('./utils/getCommandFiles');
-const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');*/
-
-
 require('dotenv').config();
 const path = require('node:path');
-//const { Client, Collection, GatewayIntentBits, Events } = require('discord.js');
 const { Client, Collection, GatewayIntentBits, Events, REST, Routes } = require('discord.js');
 const getCommandFiles = require('./utils/getCommandFiles');
 const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');
+const { attachInteractionDebugWrapper } = require('./utils/interactionDebugWrapper');
 
 const config = validateEnvConfig();
 
-
 // Start the dashboard Express server alongside the bot
-//require('../dashboard/server');
+// require('../dashboard/server');
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds],
@@ -38,45 +30,17 @@ for (const filePath of commandFiles) {
   }
 }
 
-/*client.once(Events.ClientReady, async readyClient => {
-  console.log(`[INFO] Logged in as ${readyClient.user.tag} (${readyClient.user.id})`);
-  await validateForumChannels(readyClient, config);
-});*/
-
-function applyDashboardConfigReload(reason = 'change') {
-  clearTimeout(reloadTimer);
-  reloadTimer = setTimeout(async () => {
-    const latestDashboard = readDashboardConfig();
-    const nextConfig = buildEffectiveConfig(latestDashboard);
-
-    client.dashboardConfig = latestDashboard;
-    client.config = nextConfig;
-    loadCommandsIntoClient(client, nextConfig.enabledFolders);
-
-    if (client.isReady()) {
-      await validateForumChannels(client, nextConfig);
-      await syncGuildCommands(client, nextConfig, reason);
-    }
-    console.log(`[INFO] Reloaded dashboard/config.json (${reason})`);
-  }, 150);
-}
-
-client.once(Events.ClientReady, async readyClient => {
-  console.log(`[INFO] Logged in as ${readyClient.user.tag} (${readyClient.user.id})`);
-  await validateForumChannels(readyClient, readyClient.config);
-  await syncGuildCommands(readyClient, readyClient.config, 'ready');
-});
-
-/*const { Client, Collection, GatewayIntentBits, Events, REST, Routes } = require('discord.js');*/
-// ...existing imports & setup...
-
 let syncCommandsPromise = null;
 let lastSyncedCommandsHash = '';
 
 async function syncGuildCommands(readyClient, targetConfig, reason = 'reload') {
-  const guildId = (targetConfig.guildId || '').trim();
-  const applicationId = readyClient.application?.id || envConfig.clientId || process.env.CLIENT_ID;
-  const token = targetConfig.token || process.env.DISCORD_TOKEN;
+  const guildId = (targetConfig.guildId || process.env.GUILD_ID || '').trim();
+  const applicationId =
+    readyClient.application?.id ||
+    targetConfig.clientId ||
+    config.clientId ||
+    process.env.CLIENT_ID;
+  const token = targetConfig.token || config.token || process.env.DISCORD_TOKEN;
 
   if (!guildId || !applicationId || !token) {
     console.warn('[WARN] Skipping guild slash sync: missing guildId, applicationId, or token.');
@@ -114,5 +78,12 @@ async function syncGuildCommands(readyClient, targetConfig, reason = 'reload') {
   return syncCommandsPromise;
 }
 
+client.once(Events.ClientReady, async readyClient => {
+  console.log(`[INFO] Logged in as ${readyClient.user.tag} (${readyClient.user.id})`);
+  await validateForumChannels(readyClient, client.config);
+  await syncGuildCommands(readyClient, client.config, 'ready');
+});
+
+attachInteractionDebugWrapper(client, { warnAfterMs: 2200, timeoutAfterMs: 2900 });
 
 client.login(config.token);
