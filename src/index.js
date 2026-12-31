@@ -13,8 +13,6 @@ const {
 } = require('discord.js');
 const getCommandFiles = require('./utils/getCommandFiles');
 const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');
-const { attachInteractionDebugWrapper } = require('./utils/interactionDebugWrapper');
-const { inspectMessageLinks } = require('./utils/linkFilter');
 
 const envConfig = validateEnvConfig();
 const DASHBOARD_CONFIG_PATH = path.resolve(__dirname, '..', 'dashboard', 'config.json');
@@ -159,6 +157,21 @@ client.dashboardConfig = initialDashboardConfig;
 
 loadCommandsIntoClient(client, effectiveConfig.enabledFolders);
 
+const eventsDir = path.join(__dirname, 'events');
+for (const file of fs.readdirSync(eventsDir).filter(name => name.endsWith('.js'))) {
+  const event = require(path.join(eventsDir, file));
+  const listen = event.once ? 'once' : 'on';
+  client[listen](event.name, (...args) => event.execute(...args));
+}
+
+process.on('unhandledRejection', reason => {
+  console.error('[DEBUG][UNHANDLED_REJECTION]', reason);
+});
+
+process.on('uncaughtException', err => {
+  console.error('[DEBUG][UNCAUGHT_EXCEPTION]', err);
+});
+
 let syncCommandsPromise = null;
 let lastSyncedCommandsHash = '';
 
@@ -302,11 +315,8 @@ client.on(Events.MessageCreate, async message => {
 });
 
 client.once(Events.ClientReady, async readyClient => {
-  console.log(`[INFO] Logged in as ${readyClient.user.tag} (${readyClient.user.id})`);
   await validateForumChannels(readyClient, client.config);
   await syncGuildCommands(readyClient, client.config, 'ready');
 });
 
-attachInteractionDebugWrapper(client, { warnAfterMs: 2200, timeoutAfterMs: 2900 });
-
-client.login(effectiveConfig.token);
+client.login(config.token);

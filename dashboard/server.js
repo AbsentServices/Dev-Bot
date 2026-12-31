@@ -370,13 +370,12 @@ app.get('/auth/discord/callback', async (req, res) => {
 
     const user = await userRes.json();
     const guilds = await guildsRes.json();
+    // Without a target guild nobody is authorized (reachable in dev-bypass mode).
     const targetGuild = TARGET_GUILD_ID
       ? guilds.find(g => g.id === TARGET_GUILD_ID)
       : null;
-    const inTargetGuild = TARGET_GUILD_ID ? Boolean(targetGuild) : true;
-    const isGuildAdmin = TARGET_GUILD_ID
-      ? hasGuildAdmin(targetGuild)
-      : guilds.some(hasGuildAdmin);
+    const inTargetGuild = Boolean(targetGuild);
+    const isGuildAdmin = hasGuildAdmin(targetGuild);
 
     req.session.user = {
       id: user.id,
