@@ -112,5 +112,7 @@ module.exports = {
     } else {
       console.log(`[DEBUG][${reqId}] SKIP unsupported interaction`);
     }
+
+    await check.command.execute(interaction, client);
   },
 };

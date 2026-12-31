@@ -17,103 +17,133 @@
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; min-height: 100vh; font: 14px/1.5 var(--sans); color: var(--text); background: var(--bg); }
-    h1, h2, p { margin: 0; }
-    h1 { font-size: 1.6rem; letter-spacing: -.02em; line-height: 1.25; }
-    h2 { font-size: .95rem; }
-    code { font: .9em var(--mono); }
-    .muted { color: var(--muted); }
-    svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-    .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem;
-      background: radial-gradient(640px 360px at 50% 0, var(--accent-soft), transparent 70%); }
-    .auth-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 2rem; }
-    .auth-card .brand { margin-bottom: 1.25rem; }
-    .auth-card .btn { width: 100%; justify-content: center; margin-top: 1.5rem; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 480px at 12% -8%, rgba(88, 101, 242, 0.24), transparent 60%),
+        radial-gradient(700px 420px at 92% 4%, rgba(35, 165, 90, 0.12), transparent 58%),
+        var(--bg);
+    }
 
-    .brand { display: flex; align-items: center; gap: .75rem; }
-    .badge { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: #fff; }
-    .badge svg { width: 22px; height: 22px; stroke-width: 2.2; }
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+    }
 
-    .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
-    aside { background: var(--side); border-right: 1px solid var(--line); padding: 1.25rem .85rem;
-      display: flex; flex-direction: column; gap: 1.75rem; position: sticky; top: 0; height: 100vh; }
-    .nav { display: flex; flex-direction: column; gap: 2px; }
-    button, .btn { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid transparent; border-radius: 8px;
-      padding: .55rem .95rem; font: 600 .875rem var(--sans); color: #fff; background: var(--accent); cursor: pointer; text-decoration: none; }
-    button:hover, .btn:hover { background: var(--accent-hover); }
-    .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
-    .btn-ghost:hover { background: var(--raise); }
-    .nav-btn { width: 100%; background: transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
-    .nav-btn:hover { background: var(--panel); color: var(--text); }
-    .nav-btn.active { background: var(--accent-soft); color: var(--text); }
-    .count { margin-left: auto; font: .72rem var(--mono); color: var(--muted); }
-    :focus-visible { outline: 2px solid #8b95ff; outline-offset: 2px; }
+    .auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
 
-    .user-box { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--line); display: flex; align-items: center; gap: .65rem; }
-    .avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-    .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-row { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #5865f2, #7c86ff); font-weight: 800; font-size: 1.05rem;
+    }
 
-    main { width: 100%; max-width: 920px; margin: 0 auto; padding: 2.25rem 2rem 7rem; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
-    .pill { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .7rem; border-radius: 99px;
-      font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--raise); }
-    .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .pill.ok { color: var(--ok); }
-    .pill.warn { color: var(--warn); }
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      background: var(--bg-elev); border-right: 1px solid var(--border); padding: 1.25rem 1rem;
+      display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 0; height: 100vh;
+    }
 
-    section { display: flex; flex-direction: column; gap: 1rem; }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-    .card-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    .card-head p { font-size: .83rem; }
-    .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); align-items: center; gap: 1.25rem; padding: 1rem 1.25rem; }
-    .row + .row { border-top: 1px solid var(--line); }
-    .row strong { display: block; font-weight: 600; }
-    .row small { display: block; color: var(--muted); font-size: .82rem; }
-    .value { font: .9rem var(--mono); text-align: right; overflow-wrap: anywhere; }
-    .value.unset { font-family: var(--sans); color: var(--warn); }
-    input[type="text"] { width: 100%; padding: .6rem .75rem; border-radius: 8px; border: 1px solid var(--line-strong);
-      background: var(--field); color: var(--text); font: .875rem var(--mono); }
-    input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-    input[type="text"].invalid { border-color: var(--err); }
-    input.invalid + .hint { display: block; }
-    .hint { display: none; margin-top: .3rem; color: var(--err); font-size: .8rem; }
+    .nav { display: flex; flex-direction: column; gap: 0.35rem; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--muted);
+      border: 1px solid transparent; border-radius: 10px; padding: 0.65rem 0.8rem;
+      font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-btn.active { background: rgba(88,101,242,0.16); border-color: var(--border-accent); color: var(--text); }
 
-    .switch { appearance: none; margin: 0; width: 40px; height: 22px; border-radius: 99px; background: var(--line-strong); position: relative; cursor: pointer; flex-shrink: 0; }
-    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .user-box {
+      margin-top: auto; padding: 0.85rem; border-radius: 12px;
+      background: var(--panel-strong); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0.7rem;
+    }
+    .avatar { width: 36px; height: 36px; border-radius: 999px; object-fit: cover; background: #22283a; }
+
+    main { padding: 1.75rem 2rem 3rem; max-width: 1120px; width: 100%; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill {
+      font-size: 0.78rem; font-weight: 600; padding: 0.32rem 0.65rem; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .pill.ok { color: #86efac; border-color: rgba(35,165,90,0.4); background: rgba(35,165,90,0.12); }
+    .pill.warn { color: #fde047; border-color: rgba(240,178,50,0.4); background: rgba(240,178,50,0.12); }
+    .pill.dirty { color: #c7d2fe; border-color: var(--border-accent); background: rgba(88,101,242,0.18); }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.3rem; }
+    .stat-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .stat-value { margin-top: 0.35rem; font-size: 1.02rem; font-weight: 700; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    label.field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 0.9rem; }
+    input[type="text"], textarea {
+      width: 100%; padding: 0.68rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
+      background: #0d1019; color: var(--text); font-family: var(--mono); font-size: 0.88rem; outline: none;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,101,242,0.22); }
+    input[type="text"].invalid { border-color: rgba(242,63,67,0.75); }
+
+    .toggle-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      padding: 0.85rem 1rem; border-radius: 12px; background: var(--panel-strong);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .switch {
+      appearance: none; width: 42px; height: 24px; border-radius: 999px; background: #334155;
+      position: relative; cursor: pointer; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 999px; background: #fff; transition: transform 150ms ease;
+    }
     .switch:checked { background: var(--accent); }
     .switch:checked::after { transform: translateX(18px); }
-    label.row { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
-    .folders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .folder { display: block; padding: 1.1rem 1.25rem; cursor: pointer; }
-    .folder-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; font-weight: 600; }
-    .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .chips code { padding: .15rem .45rem; border-radius: 6px; background: var(--raise); color: var(--muted); font-size: .78rem; }
-    .folder:has(.switch:checked) code { color: var(--text); }
 
-    pre.json-view { margin: 0; padding: 1.25rem; font: .84rem/1.6 var(--mono); overflow: auto; color: #c7d2fe; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
+    button, .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 0.62rem 1rem; font: inherit;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 0.45rem; color: #fff; background: var(--accent);
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
 
-    .savebar { position: fixed; left: calc(240px + 2rem); right: 2rem; bottom: 1.25rem; max-width: 856px; margin: 0 auto;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
-      padding: .75rem .75rem .75rem 1.25rem; border-radius: 12px; background: var(--raise); border: 1px solid var(--line-strong);
-      box-shadow: 0 16px 40px rgba(0,0,0,.45); }
-    .savebar div { display: flex; gap: .5rem; }
-    .toast { margin-top: 1rem; min-height: 1.3rem; color: var(--ok); font-size: .86rem; }
-    .toast.err { color: var(--err); }
+    pre.json-view {
+      margin: 0; padding: 1rem; border-radius: 12px; background: #0a0d14; border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.84rem; line-height: 1.5; overflow: auto; color: #c7d2fe;
+    }
 
-    @media (max-width: 760px) {
-      .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
-      aside { position: static; height: auto; gap: .85rem; border-right: 0; border-bottom: 1px solid var(--line); }
-      .nav { flex-direction: row; overflow-x: auto; }
-      .nav-btn { width: auto; }
-      .nav-btn svg { display: none; }
-      .count { margin-left: 0; }
-      .user-box { margin: 0; padding-top: .85rem; }
-      main { padding: 1.5rem 1rem 8rem; }
-      .row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-      .value { text-align: left; }
-      .folders { grid-template-columns: minmax(0, 1fr); }
-      .savebar { left: 1rem; right: 1rem; }
+    .toast { margin-top: 0.9rem; font-size: 0.88rem; color: #86efac; min-height: 1.25rem; }
+    .toast.err { color: #fca5a5; }
+
+    @media (max-width: 1020px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .stats, .grid-2 { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
   </style>
@@ -196,6 +226,17 @@
               <input id="requireTag" class="switch" type="checkbox" />
             </label>
           </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.75rem;">
+              <div>
+                <strong>Forum Tag Health</strong>
+                <div style="font-size:0.82rem;color:var(--muted);">Checks live Discord <code>available_tags</code> against <code>requireTag</code></div>
+              </div>
+              <button type="button" class="btn-ghost" id="check-forums-btn">Check Forum Tags</button>
+            </div>
+            <div id="forum-health-output" style="font-size:0.88rem;color:var(--muted);">Not checked yet.</div>
+          </div>
         </section>
 
         <section data-panel="folders" hidden>
@@ -216,6 +257,41 @@
               <span class="folder-top">Developer<input id="folder-dev" class="switch" type="checkbox" /></span>
               <span class="chips"><code>/reload</code><code>/status</code></span>
             </label>
+          </div>
+        </section>
+
+        <section data-panel="security" hidden>
+          <div class="card">
+            <div class="grid-2" style="margin-bottom:1rem;">
+              <label class="toggle-card">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Enable Link Filter</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">Inspect guild messages and post embeds to Log Channel</div>
+                </div>
+                <input id="linkFilter-enabled" class="switch" type="checkbox" />
+              </label>
+              <label class="toggle-card">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Block Discord Invites</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">Flag discord.gg and discord.com/invite links</div>
+                </div>
+                <input id="linkFilter-invites" class="switch" type="checkbox" />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                Allowed Domains (one per line or comma-separated; empty = allow all non-blocked)
+                <textarea id="linkFilter-allowed" placeholder="discord.com&#10;github.com&#10;runelite.net"></textarea>
+              </label>
+              <label class="field">
+                Blocked Domains (one per line or comma-separated)
+                <textarea id="linkFilter-blocked" placeholder="free-nitro.example&#10;steamcommunity-login.example"></textarea>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit">Save Configuration</button>
+              <button type="button" class="btn-ghost" id="reset-btn-3">Reset Unsaved</button>
+            </div>
           </div>
         </section>
 
@@ -258,14 +334,51 @@
       }
     }
 
+    function renderForumRow(forum) {
+      const tagNames = forum.tags.length ? forum.tags.map(t => t.name).join(', ') : 'none';
+      const warnText = forum.warnings.length ? ` — ${forum.warnings.join(' ')}` : '';
+      return `<div style="margin-bottom:0.45rem;"><strong>${forum.label}</strong>: ${forum.name ? `#${forum.name}` : forum.channelId || 'unset'} · <code>tags=${forum.tagCount}</code> (${tagNames})<span style="color:#fca5a5;">${warnText}</span></div>`;
+    }
+
+    async function refreshForumHealth() {
+      const out = document.getElementById('forum-health-output');
+      out.textContent = 'Checking Discord forum tags...';
+      try {
+        const res = await fetch('/api/forums');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to check forums.');
+        out.innerHTML = renderForumRow(data.bugForum) + renderForumRow(data.suggestForum);
+      } catch (err) {
+        out.innerHTML = `<span style="color:#fca5a5;">${err.message}</span>`;
+      }
+    }
+
     function setTab(tab) {
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
       document.querySelectorAll('section[data-panel]').forEach(sec => { sec.hidden = sec.dataset.panel !== tab; });
       const titles = { overview: 'Overview', forums: 'Forums', folders: 'Commands', json: 'JSON' };
       document.getElementById('page-title').textContent = titles[tab] || 'Dashboard';
+      if (tab === 'forums') {
+        refreshForumHealth();
+      }
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    document.getElementById('check-forums-btn')?.addEventListener('click', refreshForumHealth);
+
+    function parseDomains(text) {
+      const seen = new Set();
+      for (const raw of String(text || '').split(/[\r\n,]+/)) {
+        const cleaned = raw
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .split('/')[0]
+          .replace(/^\*\./, '');
+        if (cleaned) seen.add(cleaned);
+      }
+      return Array.from(seen);
+    }
 
     function readPayload() {
       const enabledFolders = {};
@@ -280,8 +393,15 @@
         guildId: document.getElementById('guildId').value.trim(),
         bugForumChannelId: document.getElementById('bugForumChannelId').value.trim(),
         suggestForumChannelId: document.getElementById('suggestForumChannelId').value.trim(),
+        logChannelId: document.getElementById('logChannelId').value.trim(),
         requireTag: document.getElementById('requireTag').checked,
         enabledFolders,
+        linkFilter: {
+          enabled: document.getElementById('linkFilter-enabled').checked,
+          blockDiscordInvites: document.getElementById('linkFilter-invites').checked,
+          allowedDomains: parseDomains(document.getElementById('linkFilter-allowed').value),
+          blockedDomains: parseDomains(document.getElementById('linkFilter-blocked').value),
+        },
       };
     }
 
@@ -293,7 +413,7 @@
 
     function syncUi() {
       const payload = readPayload();
-      for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId']) {
+      for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId', 'logChannelId']) {
         const input = document.getElementById(id);
         const val = input.value.trim();
         input.classList.toggle('invalid', val !== '' && !SNOWFLAKE_RE.test(val));
@@ -309,8 +429,16 @@
       document.getElementById('guildId').value = cfg.guildId || '';
       document.getElementById('bugForumChannelId').value = cfg.bugForumChannelId || '';
       document.getElementById('suggestForumChannelId').value = cfg.suggestForumChannelId || '';
+      document.getElementById('logChannelId').value = cfg.logChannelId || '';
       document.getElementById('requireTag').checked = Boolean(cfg.requireTag);
-      for (const f of FOLDERS) document.getElementById(`folder-${f}`).checked = Boolean(cfg.enabledFolders?.[f]);
+      for (const f of FOLDERS) {
+        document.getElementById(`folder-${f}`).checked = Boolean(cfg.enabledFolders?.[f]);
+      }
+      const lf = cfg.linkFilter || {};
+      document.getElementById('linkFilter-enabled').checked = Boolean(lf.enabled);
+      document.getElementById('linkFilter-invites').checked = lf.blockDiscordInvites !== false;
+      document.getElementById('linkFilter-allowed').value = (lf.allowedDomains || []).join('\n');
+      document.getElementById('linkFilter-blocked').value = (lf.blockedDomains || []).join('\n');
       savedSnapshot = JSON.stringify(readPayload());
       syncUi();
     }
@@ -350,6 +478,9 @@
         if (!res.ok) throw new Error(data.error || 'Failed to save config.');
         applyConfig(data.config);
         statusEl.textContent = 'Saved to dashboard/config.json.';
+        if (!document.querySelector('section[data-panel="forums"]').hidden) {
+          refreshForumHealth();
+        }
       } catch (err) {
         statusEl.className = 'toast err';
         statusEl.textContent = err.message;

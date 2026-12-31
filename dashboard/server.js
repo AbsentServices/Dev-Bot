@@ -21,6 +21,7 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 const DEV_BYPASS_ENABLED = !IS_PROD && process.env.DASHBOARD_DEV_BYPASS === '1';
 const ADMIN_PERMISSION = 1n << 3n; // Administrator (0x8)
 const SNOWFLAKE_RE = /^\d{17,20}$/;
+const FORUM_CHANNEL_TYPE = 15; // GuildForum
 
 if (!DEV_BYPASS_ENABLED && (!CLIENT_ID || !CLIENT_SECRET)) {
   console.error(
@@ -29,15 +30,18 @@ if (!DEV_BYPASS_ENABLED && (!CLIENT_ID || !CLIENT_SECRET)) {
   process.exit(1);
 }
 
-if (!DEV_BYPASS_ENABLED && !TARGET_GUILD_ID) {
-  console.error('[DASHBOARD] Missing GUILD_ID. It is required to restrict sign-in to your server.');
-  process.exit(1);
-}
+const DEFAULT_LINK_FILTER = {
+  enabled: false,
+  blockDiscordInvites: true,
+  allowedDomains: [],
+  blockedDomains: [],
+};
 
 const DEFAULT_CONFIG = {
   guildId: TARGET_GUILD_ID,
   bugForumChannelId: process.env.BUG_FORUM_CHANNEL_ID || '',
   suggestForumChannelId: process.env.SUGGEST_FORUM_CHANNEL_ID || '',
+  logChannelId: process.env.LOG_CHANNEL_ID || '',
   requireTag: true,
   enabledFolders: {
     public: true,
@@ -45,7 +49,28 @@ const DEFAULT_CONFIG = {
     admin: true,
     dev: true,
   },
+  linkFilter: { ...DEFAULT_LINK_FILTER },
 };
+
+function normalizeDomainList(list, fallback = []) {
+  const source = Array.isArray(list)
+    ? list
+    : typeof list === 'string'
+      ? list.split(/[\r\n,]+/)
+      : fallback;
+
+  const seen = new Set();
+  for (const item of source) {
+    const cleaned = String(item || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .split('/')[0]
+      .replace(/^\*\./, '');
+    if (cleaned) seen.add(cleaned);
+  }
+  return Array.from(seen);
+}
 
 function hasGuildAdmin(guild) {
   if (!guild) return false;
@@ -95,11 +120,27 @@ async function loadConfig() {
         ...DEFAULT_CONFIG.enabledFolders,
         ...(parsed.enabledFolders || {}),
       },
+      linkFilter: {
+        ...DEFAULT_LINK_FILTER,
+        ...(parsed.linkFilter || {}),
+        allowedDomains: normalizeDomainList(
+          parsed.linkFilter?.allowedDomains,
+          DEFAULT_LINK_FILTER.allowedDomains,
+        ),
+        blockedDomains: normalizeDomainList(
+          parsed.linkFilter?.blockedDomains,
+          DEFAULT_LINK_FILTER.blockedDomains,
+        ),
+      },
     };
   } catch (err) {
     if (err.code === 'ENOENT') {
       await saveConfig(DEFAULT_CONFIG);
-      return { ...DEFAULT_CONFIG };
+      return {
+        ...DEFAULT_CONFIG,
+        enabledFolders: { ...DEFAULT_CONFIG.enabledFolders },
+        linkFilter: { ...DEFAULT_LINK_FILTER },
+      };
     }
     throw err;
   }
@@ -109,6 +150,115 @@ async function saveConfig(nextConfig) {
   const tmpPath = `${CONFIG_PATH}.${process.pid}.tmp`;
   await fsp.writeFile(tmpPath, `${JSON.stringify(nextConfig, null, 2)}\n`, 'utf8');
   await fsp.rename(tmpPath, CONFIG_PATH);
+}
+
+async function inspectForumChannel(channelId, label, requireTag) {
+  const trimmedId = String(channelId || '').trim();
+  if (!trimmedId) {
+    return {
+      label,
+      channelId: '',
+      configured: false,
+      exists: false,
+      isForum: false,
+      name: null,
+      tagCount: 0,
+      tags: [],
+      warnings: [`${label} channel ID is not configured.`],
+    };
+  }
+
+  if (!SNOWFLAKE_RE.test(trimmedId)) {
+    return {
+      label,
+      channelId: trimmedId,
+      configured: true,
+      exists: false,
+      isForum: false,
+      name: null,
+      tagCount: 0,
+      tags: [],
+      warnings: [`${label} has an invalid snowflake format.`],
+    };
+  }
+
+  const token = (process.env.DISCORD_TOKEN || '').trim();
+  if (!token) {
+    return {
+      label,
+      channelId: trimmedId,
+      configured: true,
+      exists: false,
+      isForum: false,
+      name: null,
+      tagCount: 0,
+      tags: [],
+      warnings: ['DISCORD_TOKEN is missing; cannot verify forum tags.'],
+    };
+  }
+
+  try {
+    const res = await fetch(`https://discord.com/api/v10/channels/${trimmedId}`, {
+      headers: { Authorization: `Bot ${token}` },
+    });
+
+    if (!res.ok) {
+      return {
+        label,
+        channelId: trimmedId,
+        configured: true,
+        exists: false,
+        isForum: false,
+        name: null,
+        tagCount: 0,
+        tags: [],
+        warnings: [`Discord API returned HTTP ${res.status} when fetching ${label}.`],
+      };
+    }
+
+    const channel = await res.json();
+    const isForum = channel.type === FORUM_CHANNEL_TYPE;
+    const tags = Array.isArray(channel.available_tags)
+      ? channel.available_tags.map(tag => ({
+          id: tag.id,
+          name: tag.name,
+          moderated: Boolean(tag.moderated),
+        }))
+      : [];
+
+    const warnings = [];
+    if (!isForum) {
+      warnings.push(
+        `Channel #${channel.name || trimmedId} is not a Forum channel (type ${channel.type}).`,
+      );
+    } else if (requireTag && tags.length === 0) {
+      warnings.push('requireTag is enabled, but this forum has 0 tags configured in Discord.');
+    }
+
+    return {
+      label,
+      channelId: trimmedId,
+      configured: true,
+      exists: true,
+      isForum,
+      name: channel.name || null,
+      tagCount: tags.length,
+      tags,
+      warnings,
+    };
+  } catch (err) {
+    return {
+      label,
+      channelId: trimmedId,
+      configured: true,
+      exists: false,
+      isForum: false,
+      name: null,
+      tagCount: 0,
+      tags: [],
+      warnings: [`Failed to inspect ${label}: ${err.message}`],
+    };
+  }
 }
 
 app.set('trust proxy', IS_PROD ? 1 : 0);
@@ -275,6 +425,26 @@ app.get('/api/config', requireAuth, async (req, res) => {
   });
 });
 
+app.get('/api/forums', requireAuth, async (req, res) => {
+  const config = await loadConfig();
+  const requireTag = Boolean(config.requireTag);
+
+  const [bugForum, suggestForum] = await Promise.all([
+    inspectForumChannel(config.bugForumChannelId, 'Bug Forum', requireTag),
+    inspectForumChannel(config.suggestForumChannelId, 'Suggest Forum', requireTag),
+  ]);
+
+  const warnings = [...bugForum.warnings, ...suggestForum.warnings];
+  res.json({
+    ok: warnings.length === 0,
+    requireTag,
+    checkedAt: new Date().toISOString(),
+    bugForum,
+    suggestForum,
+    warnings,
+  });
+});
+
 app.put('/api/config', requireAuth, async (req, res) => {
   const body = req.body || {};
   const current = await loadConfig();
@@ -289,6 +459,7 @@ app.put('/api/config', requireAuth, async (req, res) => {
   };
 
   try {
+    const incomingFilter = body.linkFilter || {};
     const nextConfig = {
       guildId: validateSnowflake(body.guildId ?? current.guildId, 'guildId'),
       bugForumChannelId: validateSnowflake(
@@ -299,6 +470,10 @@ app.put('/api/config', requireAuth, async (req, res) => {
         body.suggestForumChannelId ?? current.suggestForumChannelId,
         'suggestForumChannelId',
       ),
+      logChannelId: validateSnowflake(
+        body.logChannelId ?? current.logChannelId,
+        'logChannelId',
+      ),
       requireTag:
         typeof body.requireTag === 'boolean' ? body.requireTag : current.requireTag,
       enabledFolders: {
@@ -306,6 +481,24 @@ app.put('/api/config', requireAuth, async (req, res) => {
         mod: Boolean(body.enabledFolders?.mod ?? current.enabledFolders.mod),
         admin: Boolean(body.enabledFolders?.admin ?? current.enabledFolders.admin),
         dev: Boolean(body.enabledFolders?.dev ?? current.enabledFolders.dev),
+      },
+      linkFilter: {
+        enabled:
+          typeof incomingFilter.enabled === 'boolean'
+            ? incomingFilter.enabled
+            : current.linkFilter.enabled,
+        blockDiscordInvites:
+          typeof incomingFilter.blockDiscordInvites === 'boolean'
+            ? incomingFilter.blockDiscordInvites
+            : current.linkFilter.blockDiscordInvites,
+        allowedDomains:
+          incomingFilter.allowedDomains !== undefined
+            ? normalizeDomainList(incomingFilter.allowedDomains)
+            : current.linkFilter.allowedDomains,
+        blockedDomains:
+          incomingFilter.blockedDomains !== undefined
+            ? normalizeDomainList(incomingFilter.blockedDomains)
+            : current.linkFilter.blockedDomains,
       },
     };
 
