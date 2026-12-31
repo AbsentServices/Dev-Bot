@@ -1,9 +1,9 @@
 require('dotenv').config();
+const fs = require('node:fs');
 const path = require('node:path');
 const { Client, Collection, GatewayIntentBits, Events, REST, Routes } = require('discord.js');
 const getCommandFiles = require('./utils/getCommandFiles');
 const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');
-const { attachInteractionDebugWrapper } = require('./utils/interactionDebugWrapper');
 
 const config = validateEnvConfig();
 
@@ -29,6 +29,21 @@ for (const filePath of commandFiles) {
     console.warn(`[WARN] Skipping invalid command file: ${filePath}`);
   }
 }
+
+const eventsDir = path.join(__dirname, 'events');
+for (const file of fs.readdirSync(eventsDir).filter(name => name.endsWith('.js'))) {
+  const event = require(path.join(eventsDir, file));
+  const listen = event.once ? 'once' : 'on';
+  client[listen](event.name, (...args) => event.execute(...args));
+}
+
+process.on('unhandledRejection', reason => {
+  console.error('[DEBUG][UNHANDLED_REJECTION]', reason);
+});
+
+process.on('uncaughtException', err => {
+  console.error('[DEBUG][UNCAUGHT_EXCEPTION]', err);
+});
 
 let syncCommandsPromise = null;
 let lastSyncedCommandsHash = '';
@@ -79,11 +94,8 @@ async function syncGuildCommands(readyClient, targetConfig, reason = 'reload') {
 }
 
 client.once(Events.ClientReady, async readyClient => {
-  console.log(`[INFO] Logged in as ${readyClient.user.tag} (${readyClient.user.id})`);
   await validateForumChannels(readyClient, client.config);
   await syncGuildCommands(readyClient, client.config, 'ready');
 });
-
-attachInteractionDebugWrapper(client, { warnAfterMs: 2200, timeoutAfterMs: 2900 });
 
 client.login(config.token);
