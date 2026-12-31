@@ -29,6 +29,11 @@ if (!DEV_BYPASS_ENABLED && (!CLIENT_ID || !CLIENT_SECRET)) {
   process.exit(1);
 }
 
+if (!DEV_BYPASS_ENABLED && !TARGET_GUILD_ID) {
+  console.error('[DASHBOARD] Missing GUILD_ID. It is required to restrict sign-in to your server.');
+  process.exit(1);
+}
+
 const DEFAULT_CONFIG = {
   guildId: TARGET_GUILD_ID,
   bugForumChannelId: process.env.BUG_FORUM_CHANNEL_ID || '',
@@ -215,13 +220,12 @@ app.get('/auth/discord/callback', async (req, res) => {
 
     const user = await userRes.json();
     const guilds = await guildsRes.json();
+    // Without a target guild nobody is authorized (reachable in dev-bypass mode).
     const targetGuild = TARGET_GUILD_ID
       ? guilds.find(g => g.id === TARGET_GUILD_ID)
       : null;
-    const inTargetGuild = TARGET_GUILD_ID ? Boolean(targetGuild) : true;
-    const isGuildAdmin = TARGET_GUILD_ID
-      ? hasGuildAdmin(targetGuild)
-      : guilds.some(hasGuildAdmin);
+    const inTargetGuild = Boolean(targetGuild);
+    const isGuildAdmin = hasGuildAdmin(targetGuild);
 
     req.session.user = {
       id: user.id,
