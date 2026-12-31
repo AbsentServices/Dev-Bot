@@ -3,12 +3,14 @@
   "version": "1.0.0",
   "description": "An open-source Discord bot built with discord.js",
   "main": "src/index.js",
-  "scripts": {
-    "check": "node --check src/index.js && node --check dashboard/server.js",
-    "start": "node src/index.js",
-    "dashboard": "node dashboard/server.js",
-    "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"cross-env DASHBOARD_DEV_BYPASS=1 npm run dashboard\""
-  },  
+"scripts": {
+  "check": "node --check src/index.js && node --check dashboard/server.js",
+  "lint": "eslint .",
+  "deploy": "node src/deploy-commands.js",
+  "start": "node src/index.js",
+  "dashboard": "node dashboard/server.js",
+  "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"cross-env DASHBOARD_DEV_BYPASS=1 npm run dashboard\""
+},  
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AbsentServices/Dev-Bot.git"

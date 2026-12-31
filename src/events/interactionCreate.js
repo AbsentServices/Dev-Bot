@@ -1,54 +1,30 @@
-const { Events } = require('discord.js');
+const { Events, MessageFlags } = require('discord.js');
+const { evaluateCommandExecution } = require('../utils/commandFolderGuard');
 
 module.exports = {
   name: Events.InteractionCreate,
-  async execute(interaction) {
-    if (interaction.isAutocomplete()) {
-      const command = interaction.client.commands?.get(interaction.commandName);
-
-      if (!command || typeof command.autocomplete !== 'function') {
-        await interaction.respond([]).catch(() => {});
-        return;
-      }
-
-      try {
-        await command.autocomplete(interaction);
-      } catch (error) {
-        console.error(`[ERROR] Autocomplete failed for /${interaction.commandName}:`, error);
-        await interaction.respond([]).catch(() => {});
-      }
-      return;
-    }
-
+  async execute(interaction, client) {
     if (!interaction.isChatInputCommand()) return;
 
-    const command = interaction.client.commands?.get(interaction.commandName);
-    if (!command) {
-      await interaction.reply({
-        content: `❌ No command matching \`/${interaction.commandName}\` was found.`,
-        ephemeral: true,
-      }).catch(() => {});
-      return;
-    }
+    const check = evaluateCommandExecution(interaction, client);
+    if (!check.allowed) {
+      console.warn(
+        `[WARN] Blocked /${interaction.commandName} (${check.reason}${check.folder ? `: ${check.folder}/` : ''}) for user ${interaction.user.id}`,
+      );
 
-    // Keep your existing permission guard / dev allowlist check here before execute:
-    // const allowed = await checkCommandPermission(interaction, command);
-    // if (!allowed) return;
-
-    try {
-      await command.execute(interaction);
-    } catch (error) {
-      console.error(`[ERROR] Executing /${interaction.commandName}:`, error);
-      const errorPayload = {
-        content: '❌ There was an error while executing this command.',
-        ephemeral: true,
+      const payload = {
+        content: check.message,
+        flags: MessageFlags.Ephemeral,
       };
 
       if (interaction.replied || interaction.deferred) {
-        await interaction.followUp(errorPayload).catch(() => {});
+        await interaction.followUp(payload).catch(() => {});
       } else {
-        await interaction.reply(errorPayload).catch(() => {});
+        await interaction.reply(payload).catch(() => {});
       }
+      return;
     }
+
+    await check.command.execute(interaction, client);
   },
 };

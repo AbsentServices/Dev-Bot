@@ -96,18 +96,19 @@
     .pill.dirty { color: #c7d2fe; border-color: var(--border-accent); background: rgba(88,101,242,0.18); }
     .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
 
-    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.3rem; }
     .stat-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    .stat-value { margin-top: 0.35rem; font-size: 1.08rem; font-weight: 700; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-value { margin-top: 0.35rem; font-size: 1.02rem; font-weight: 700; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
     label.field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 0.9rem; }
-    input[type="text"] {
+    input[type="text"], textarea {
       width: 100%; padding: 0.68rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
       background: #0d1019; color: var(--text); font-family: var(--mono); font-size: 0.88rem; outline: none;
     }
-    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,101,242,0.22); }
+    textarea { min-height: 110px; resize: vertical; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,101,242,0.22); }
     input[type="text"].invalid { border-color: rgba(242,63,67,0.75); }
 
     .toggle-card {
@@ -144,6 +145,9 @@
     .toast { margin-top: 0.9rem; font-size: 0.88rem; color: #86efac; min-height: 1.25rem; }
     .toast.err { color: #fca5a5; }
 
+    @media (max-width: 1020px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 860px) {
       .shell { grid-template-columns: 1fr; }
       aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -162,7 +166,7 @@
         </div>
       </div>
       <p style="color:var(--muted);line-height:1.55;margin:0 0 1.25rem;">
-        Sign in with Discord to manage <code>BUG_FORUM_CHANNEL_ID</code>, <code>SUGGEST_FORUM_CHANNEL_ID</code>, and command folders. Requires <strong>Administrator</strong> permissions in <code>GUILD_ID</code>.
+        Sign in with Discord to manage <code>BUG_FORUM_CHANNEL_ID</code>, <code>SUGGEST_FORUM_CHANNEL_ID</code>, <code>LOG_CHANNEL_ID</code>, and command folders. Requires <strong>Administrator</strong> permissions in <code>GUILD_ID</code>.
       </p>
       <a class="btn" href="/auth/discord">Sign in with Discord</a>
       <p id="auth-error" class="toast err" hidden></p>
@@ -189,8 +193,9 @@
 
       <nav class="nav">
         <button type="button" class="nav-btn active" data-tab="overview">Overview</button>
-        <button type="button" class="nav-btn" data-tab="forums">Forums &amp; Routing</button>
+        <button type="button" class="nav-btn" data-tab="forums">Forums &amp; Logs</button>
         <button type="button" class="nav-btn" data-tab="folders">Command Folders <span id="folder-count" class="pill" style="padding:0.12rem 0.45rem;">4/4</span></button>
+        <button type="button" class="nav-btn" data-tab="security">Link Filter</button>
         <button type="button" class="nav-btn" data-tab="json">Config JSON</button>
       </nav>
 
@@ -208,7 +213,7 @@
       <div class="topbar">
         <div>
           <h1 id="page-title" style="margin:0;font-size:1.45rem;">Overview</h1>
-          <div style="font-size:0.88rem;color:var(--muted);">Live configuration for your Discord support &amp; triage workflows</div>
+          <div style="font-size:0.88rem;color:var(--muted);">Live configuration for your Discord support, logging &amp; triage workflows</div>
         </div>
         <div class="pills">
           <span id="pill-mode" class="pill"><span class="dot"></span>Auth</span>
@@ -231,11 +236,15 @@
               <div class="stat-label">Suggest Forum</div>
               <div id="stat-suggest" class="stat-value">—</div>
             </div>
+            <div class="card">
+              <div class="stat-label">Log Channel</div>
+              <div id="stat-log" class="stat-value">—</div>
+            </div>
           </div>
           <div class="card">
             <div style="font-weight:600;margin-bottom:0.4rem;">Quick Actions</div>
             <div style="color:var(--muted);font-size:0.9rem;">
-              Switch to <strong>Forums &amp; Routing</strong> to edit channel snowflakes, or <strong>Command Folders</strong> to toggle <code>public/</code>, <code>mod/</code>, <code>admin/</code>, and <code>dev/</code>.
+              Switch to <strong>Forums &amp; Logs</strong> to edit channel snowflakes, <strong>Command Folders</strong> to toggle folders, or <strong>Link Filter</strong> to manage anti-phishing rules.
             </div>
             <div class="actions">
               <button type="submit">Save Configuration</button>
@@ -250,18 +259,30 @@
               <label class="field">Guild ID <input id="guildId" type="text" placeholder="17–20 digit snowflake" /></label>
               <label class="field">Bug Forum Channel ID <input id="bugForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
               <label class="field">Suggest Forum Channel ID <input id="suggestForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
-              <div class="toggle-card" style="align-self:center;margin-bottom:0.9rem;">
-                <div>
-                  <div style="font-weight:600;font-size:0.9rem;">Require Forum Tag</div>
-                  <div style="font-size:0.8rem;color:var(--muted);">Enforce tag selection on submissions</div>
-                </div>
-                <input id="requireTag" class="switch" type="checkbox" />
+              <label class="field">Log Channel ID <input id="logChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
+            </div>
+            <div class="toggle-card">
+              <div>
+                <div style="font-weight:600;font-size:0.9rem;">Require Forum Tag</div>
+                <div style="font-size:0.8rem;color:var(--muted);">Enforce tag selection on submissions</div>
               </div>
+              <input id="requireTag" class="switch" type="checkbox" />
             </div>
             <div class="actions">
               <button type="submit">Save Configuration</button>
               <button type="button" class="btn-ghost" id="reset-btn-2">Reset Unsaved</button>
             </div>
+          </div>
+
+          <div class="card" style="margin-top:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.75rem;">
+              <div>
+                <strong>Forum Tag Health</strong>
+                <div style="font-size:0.82rem;color:var(--muted);">Checks live Discord <code>available_tags</code> against <code>requireTag</code></div>
+              </div>
+              <button type="button" class="btn-ghost" id="check-forums-btn">Check Forum Tags</button>
+            </div>
+            <div id="forum-health-output" style="font-size:0.88rem;color:var(--muted);">Not checked yet.</div>
           </div>
         </section>
 
@@ -275,6 +296,41 @@
             </div>
             <div class="actions">
               <button type="submit">Save Configuration</button>
+            </div>
+          </div>
+        </section>
+
+        <section data-panel="security" hidden>
+          <div class="card">
+            <div class="grid-2" style="margin-bottom:1rem;">
+              <label class="toggle-card">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Enable Link Filter</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">Inspect guild messages and post embeds to Log Channel</div>
+                </div>
+                <input id="linkFilter-enabled" class="switch" type="checkbox" />
+              </label>
+              <label class="toggle-card">
+                <div>
+                  <div style="font-weight:600;font-size:0.9rem;">Block Discord Invites</div>
+                  <div style="font-size:0.8rem;color:var(--muted);">Flag discord.gg and discord.com/invite links</div>
+                </div>
+                <input id="linkFilter-invites" class="switch" type="checkbox" />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                Allowed Domains (one per line or comma-separated; empty = allow all non-blocked)
+                <textarea id="linkFilter-allowed" placeholder="discord.com&#10;github.com&#10;runelite.net"></textarea>
+              </label>
+              <label class="field">
+                Blocked Domains (one per line or comma-separated)
+                <textarea id="linkFilter-blocked" placeholder="free-nitro.example&#10;steamcommunity-login.example"></textarea>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="submit">Save Configuration</button>
+              <button type="button" class="btn-ghost" id="reset-btn-3">Reset Unsaved</button>
             </div>
           </div>
         </section>
@@ -313,14 +369,57 @@
       }
     }
 
+    function renderForumRow(forum) {
+      const tagNames = forum.tags.length ? forum.tags.map(t => t.name).join(', ') : 'none';
+      const warnText = forum.warnings.length ? ` — ${forum.warnings.join(' ')}` : '';
+      return `<div style="margin-bottom:0.45rem;"><strong>${forum.label}</strong>: ${forum.name ? `#${forum.name}` : forum.channelId || 'unset'} · <code>tags=${forum.tagCount}</code> (${tagNames})<span style="color:#fca5a5;">${warnText}</span></div>`;
+    }
+
+    async function refreshForumHealth() {
+      const out = document.getElementById('forum-health-output');
+      out.textContent = 'Checking Discord forum tags...';
+      try {
+        const res = await fetch('/api/forums');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to check forums.');
+        out.innerHTML = renderForumRow(data.bugForum) + renderForumRow(data.suggestForum);
+      } catch (err) {
+        out.innerHTML = `<span style="color:#fca5a5;">${err.message}</span>`;
+      }
+    }
+
     function setTab(tab) {
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
       document.querySelectorAll('section[data-panel]').forEach(sec => { sec.hidden = sec.dataset.panel !== tab; });
-      const titles = { overview: 'Overview', forums: 'Forums & Routing', folders: 'Command Folders', json: 'Config JSON' };
+      const titles = {
+        overview: 'Overview',
+        forums: 'Forums & Logs',
+        folders: 'Command Folders',
+        security: 'Link Filter',
+        json: 'Config JSON',
+      };
       document.getElementById('page-title').textContent = titles[tab] || 'Dashboard';
+      if (tab === 'forums') {
+        refreshForumHealth();
+      }
     }
 
     document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    document.getElementById('check-forums-btn')?.addEventListener('click', refreshForumHealth);
+
+    function parseDomains(text) {
+      const seen = new Set();
+      for (const raw of String(text || '').split(/[\r\n,]+/)) {
+        const cleaned = raw
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .split('/')[0]
+          .replace(/^\*\./, '');
+        if (cleaned) seen.add(cleaned);
+      }
+      return Array.from(seen);
+    }
 
     function readPayload() {
       const enabledFolders = {};
@@ -335,14 +434,21 @@
         guildId: document.getElementById('guildId').value.trim(),
         bugForumChannelId: document.getElementById('bugForumChannelId').value.trim(),
         suggestForumChannelId: document.getElementById('suggestForumChannelId').value.trim(),
+        logChannelId: document.getElementById('logChannelId').value.trim(),
         requireTag: document.getElementById('requireTag').checked,
         enabledFolders,
+        linkFilter: {
+          enabled: document.getElementById('linkFilter-enabled').checked,
+          blockDiscordInvites: document.getElementById('linkFilter-invites').checked,
+          allowedDomains: parseDomains(document.getElementById('linkFilter-allowed').value),
+          blockedDomains: parseDomains(document.getElementById('linkFilter-blocked').value),
+        },
       };
     }
 
     function syncUi() {
       const payload = readPayload();
-      for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId']) {
+      for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId', 'logChannelId']) {
         const input = document.getElementById(id);
         const val = input.value.trim();
         input.classList.toggle('invalid', val !== '' && !SNOWFLAKE_RE.test(val));
@@ -350,6 +456,7 @@
       document.getElementById('stat-guild').textContent = payload.guildId || 'Not set';
       document.getElementById('stat-bug').textContent = payload.bugForumChannelId || 'Not set';
       document.getElementById('stat-suggest').textContent = payload.suggestForumChannelId || 'Not set';
+      document.getElementById('stat-log').textContent = payload.logChannelId || 'Not set';
       document.getElementById('json-preview').textContent = JSON.stringify(payload, null, 2);
       document.getElementById('pill-dirty').hidden = JSON.stringify(payload) === savedSnapshot;
     }
@@ -358,8 +465,16 @@
       document.getElementById('guildId').value = cfg.guildId || '';
       document.getElementById('bugForumChannelId').value = cfg.bugForumChannelId || '';
       document.getElementById('suggestForumChannelId').value = cfg.suggestForumChannelId || '';
+      document.getElementById('logChannelId').value = cfg.logChannelId || '';
       document.getElementById('requireTag').checked = Boolean(cfg.requireTag);
-      for (const f of FOLDERS) document.getElementById(`folder-${f}`).checked = Boolean(cfg.enabledFolders?.[f]);
+      for (const f of FOLDERS) {
+        document.getElementById(`folder-${f}`).checked = Boolean(cfg.enabledFolders?.[f]);
+      }
+      const lf = cfg.linkFilter || {};
+      document.getElementById('linkFilter-enabled').checked = Boolean(lf.enabled);
+      document.getElementById('linkFilter-invites').checked = lf.blockDiscordInvites !== false;
+      document.getElementById('linkFilter-allowed').value = (lf.allowedDomains || []).join('\n');
+      document.getElementById('linkFilter-blocked').value = (lf.blockedDomains || []).join('\n');
       savedSnapshot = JSON.stringify(readPayload());
       syncUi();
     }
@@ -371,7 +486,7 @@
 
     document.getElementById('logout-btn').addEventListener('click', logout);
     document.getElementById('logout-denied').addEventListener('click', logout);
-    for (const id of ['reset-btn', 'reset-btn-2']) {
+    for (const id of ['reset-btn', 'reset-btn-2', 'reset-btn-3']) {
       document.getElementById(id)?.addEventListener('click', () => {
         if (savedSnapshot) applyConfig(JSON.parse(savedSnapshot));
       });
@@ -401,6 +516,9 @@
         if (!res.ok) throw new Error(data.error || 'Failed to save config.');
         applyConfig(data.config);
         statusEl.textContent = 'Saved to dashboard/config.json.';
+        if (!document.querySelector('section[data-panel="forums"]').hidden) {
+          refreshForumHealth();
+        }
       } catch (err) {
         statusEl.className = 'toast err';
         statusEl.textContent = err.message;
