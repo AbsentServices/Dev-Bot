@@ -6,164 +6,123 @@
   <title>Dev-Bot Control Room</title>
   <style>
     :root {
-      --bg: #0b0d13;
-      --bg-elev: #121622;
-      --panel: rgba(20, 24, 36, 0.92);
-      --panel-strong: #171c2b;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-accent: rgba(88, 101, 242, 0.55);
-      --text: #eef2ff;
-      --muted: #94a3b8;
-      --accent: #5865f2;
-      --accent-hover: #4752c4;
-      --ok: #23a55a;
-      --warn: #f0b232;
-      --err: #f23f43;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color-scheme: dark;
+      --bg: #0f1117; --side: #0b0d12; --panel: #171a23; --field: #0f1117; --raise: #1f2330;
+      --line: #262b39; --line-strong: #363c4f;
+      --text: #edeff5; --muted: #9aa2b6;
+      --accent: #5865f2; --accent-hover: #4752c4; --accent-soft: rgba(88,101,242,.16);
+      --ok: #4ccb82; --warn: #f0b232; --err: #ff7b7e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; font: 14px/1.5 var(--sans); color: var(--text); background: var(--bg); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 1.6rem; letter-spacing: -.02em; line-height: 1.25; }
+    h2 { font-size: .95rem; }
+    code { font: .9em var(--mono); }
+    .muted { color: var(--muted); }
+    svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: var(--sans);
-      color: var(--text);
-      background:
-        radial-gradient(900px 480px at 12% -8%, rgba(88, 101, 242, 0.24), transparent 60%),
-        radial-gradient(700px 420px at 92% 4%, rgba(35, 165, 90, 0.12), transparent 58%),
-        var(--bg);
-    }
+    .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem;
+      background: radial-gradient(640px 360px at 50% 0, var(--accent-soft), transparent 70%); }
+    .auth-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 2rem; }
+    .auth-card .brand { margin-bottom: 1.25rem; }
+    .auth-card .btn { width: 100%; justify-content: center; margin-top: 1.5rem; }
 
-    .auth-shell {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 1.5rem;
-    }
+    .brand { display: flex; align-items: center; gap: .75rem; }
+    .badge { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: #fff; }
+    .badge svg { width: 22px; height: 22px; stroke-width: 2.2; }
 
-    .auth-card {
-      width: 100%;
-      max-width: 460px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 2rem;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
+    .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+    aside { background: var(--side); border-right: 1px solid var(--line); padding: 1.25rem .85rem;
+      display: flex; flex-direction: column; gap: 1.75rem; position: sticky; top: 0; height: 100vh; }
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    button, .btn { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid transparent; border-radius: 8px;
+      padding: .55rem .95rem; font: 600 .875rem var(--sans); color: #fff; background: var(--accent); cursor: pointer; text-decoration: none; }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--text); }
+    .btn-ghost:hover { background: var(--raise); }
+    .nav-btn { width: 100%; background: transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
+    .nav-btn:hover { background: var(--panel); color: var(--text); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--text); }
+    .count { margin-left: auto; font: .72rem var(--mono); color: var(--muted); }
+    :focus-visible { outline: 2px solid #8b95ff; outline-offset: 2px; }
 
-    .brand-row { display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; }
-    .brand-badge {
-      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #5865f2, #7c86ff); font-weight: 800; font-size: 1.05rem;
-    }
+    .user-box { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--line); display: flex; align-items: center; gap: .65rem; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-    aside {
-      background: var(--bg-elev); border-right: 1px solid var(--border); padding: 1.25rem 1rem;
-      display: flex; flex-direction: column; gap: 1.25rem; position: sticky; top: 0; height: 100vh;
-    }
+    main { width: 100%; max-width: 920px; margin: 0 auto; padding: 2.25rem 2rem 7rem; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
+    .pill { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .7rem; border-radius: 99px;
+      font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--raise); }
+    .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .pill.ok { color: var(--ok); }
+    .pill.warn { color: var(--warn); }
 
-    .nav { display: flex; flex-direction: column; gap: 0.35rem; }
-    .nav-btn {
-      width: 100%; text-align: left; background: transparent; color: var(--muted);
-      border: 1px solid transparent; border-radius: 10px; padding: 0.65rem 0.8rem;
-      font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .nav-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
-    .nav-btn.active { background: rgba(88,101,242,0.16); border-color: var(--border-accent); color: var(--text); }
+    section { display: flex; flex-direction: column; gap: 1rem; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .card-head { padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .card-head p { font-size: .83rem; }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); align-items: center; gap: 1.25rem; padding: 1rem 1.25rem; }
+    .row + .row { border-top: 1px solid var(--line); }
+    .row strong { display: block; font-weight: 600; }
+    .row small { display: block; color: var(--muted); font-size: .82rem; }
+    .value { font: .9rem var(--mono); text-align: right; overflow-wrap: anywhere; }
+    .value.unset { font-family: var(--sans); color: var(--warn); }
+    input[type="text"] { width: 100%; padding: .6rem .75rem; border-radius: 8px; border: 1px solid var(--line-strong);
+      background: var(--field); color: var(--text); font: .875rem var(--mono); }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    input[type="text"].invalid { border-color: var(--err); }
+    input.invalid + .hint { display: block; }
+    .hint { display: none; margin-top: .3rem; color: var(--err); font-size: .8rem; }
 
-    .user-box {
-      margin-top: auto; padding: 0.85rem; border-radius: 12px;
-      background: var(--panel-strong); border: 1px solid var(--border);
-      display: flex; align-items: center; gap: 0.7rem;
-    }
-    .avatar { width: 36px; height: 36px; border-radius: 999px; object-fit: cover; background: #22283a; }
-
-    main { padding: 1.75rem 2rem 3rem; max-width: 1120px; width: 100%; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-    .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .pill {
-      font-size: 0.78rem; font-weight: 600; padding: 0.32rem 0.65rem; border-radius: 999px;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted);
-      display: inline-flex; align-items: center; gap: 0.4rem;
-    }
-    .pill.ok { color: #86efac; border-color: rgba(35,165,90,0.4); background: rgba(35,165,90,0.12); }
-    .pill.warn { color: #fde047; border-color: rgba(240,178,50,0.4); background: rgba(240,178,50,0.12); }
-    .pill.dirty { color: #c7d2fe; border-color: var(--border-accent); background: rgba(88,101,242,0.18); }
-    .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
-
-    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.3rem; }
-    .stat-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-    .stat-value { margin-top: 0.35rem; font-size: 1.08rem; font-weight: 700; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    label.field { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 0.9rem; }
-    input[type="text"] {
-      width: 100%; padding: 0.68rem 0.8rem; border-radius: 10px; border: 1px solid var(--border);
-      background: #0d1019; color: var(--text); font-family: var(--mono); font-size: 0.88rem; outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(88,101,242,0.22); }
-    input[type="text"].invalid { border-color: rgba(242,63,67,0.75); }
-
-    .toggle-card {
-      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-      padding: 0.85rem 1rem; border-radius: 12px; background: var(--panel-strong);
-      border: 1px solid var(--border); cursor: pointer;
-    }
-    .switch {
-      appearance: none; width: 42px; height: 24px; border-radius: 999px; background: #334155;
-      position: relative; cursor: pointer; flex-shrink: 0;
-    }
-    .switch::after {
-      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-      border-radius: 999px; background: #fff; transition: transform 150ms ease;
-    }
+    .switch { appearance: none; margin: 0; width: 40px; height: 22px; border-radius: 99px; background: var(--line-strong); position: relative; cursor: pointer; flex-shrink: 0; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
     .switch:checked { background: var(--accent); }
     .switch:checked::after { transform: translateX(18px); }
+    label.row { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+    .folders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .folder { display: block; padding: 1.1rem 1.25rem; cursor: pointer; }
+    .folder-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .chips code { padding: .15rem .45rem; border-radius: 6px; background: var(--raise); color: var(--muted); font-size: .78rem; }
+    .folder:has(.switch:checked) code { color: var(--text); }
 
-    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.1rem; }
-    button, .btn {
-      border: 1px solid transparent; border-radius: 10px; padding: 0.62rem 1rem; font: inherit;
-      font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none;
-      display: inline-flex; align-items: center; gap: 0.45rem; color: #fff; background: var(--accent);
+    pre.json-view { margin: 0; padding: 1.25rem; font: .84rem/1.6 var(--mono); overflow: auto; color: #c7d2fe; }
+
+    .savebar { position: fixed; left: calc(240px + 2rem); right: 2rem; bottom: 1.25rem; max-width: 856px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .75rem .75rem .75rem 1.25rem; border-radius: 12px; background: var(--raise); border: 1px solid var(--line-strong);
+      box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+    .savebar div { display: flex; gap: .5rem; }
+    .toast { margin-top: 1rem; min-height: 1.3rem; color: var(--ok); font-size: .86rem; }
+    .toast.err { color: var(--err); }
+
+    @media (max-width: 760px) {
+      .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
+      aside { position: static; height: auto; gap: .85rem; border-right: 0; border-bottom: 1px solid var(--line); }
+      .nav { flex-direction: row; overflow-x: auto; }
+      .nav-btn { width: auto; }
+      .nav-btn svg { display: none; }
+      .count { margin-left: 0; }
+      .user-box { margin: 0; padding-top: .85rem; }
+      main { padding: 1.5rem 1rem 8rem; }
+      .row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+      .value { text-align: left; }
+      .folders { grid-template-columns: minmax(0, 1fr); }
+      .savebar { left: 1rem; right: 1rem; }
     }
-    button:hover, .btn:hover { background: var(--accent-hover); }
-    .btn-ghost { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--text); }
-    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
-
-    pre.json-view {
-      margin: 0; padding: 1rem; border-radius: 12px; background: #0a0d14; border: 1px solid var(--border);
-      font-family: var(--mono); font-size: 0.84rem; line-height: 1.5; overflow: auto; color: #c7d2fe;
-    }
-
-    .toast { margin-top: 0.9rem; font-size: 0.88rem; color: #86efac; min-height: 1.25rem; }
-    .toast.err { color: #fca5a5; }
-
-    @media (max-width: 860px) {
-      .shell { grid-template-columns: 1fr; }
-      aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
-      .stats, .grid-2 { grid-template-columns: 1fr; }
-    }
+    @media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
   </style>
 </head>
 <body>
   <div id="logged-out" class="auth-shell" hidden>
     <div class="auth-card">
-      <div class="brand-row">
-        <div class="brand-badge">DB</div>
-        <div>
-          <h1 style="margin:0;font-size:1.35rem;">Dev-Bot Control Room</h1>
-          <div style="font-size:0.86rem;color:var(--muted);">Discord OAuth2-gated admin panel</div>
-        </div>
-      </div>
-      <p style="color:var(--muted);line-height:1.55;margin:0 0 1.25rem;">
-        Sign in with Discord to manage <code>BUG_FORUM_CHANNEL_ID</code>, <code>SUGGEST_FORUM_CHANNEL_ID</code>, and command folders. Requires <strong>Administrator</strong> permissions in <code>GUILD_ID</code>.
-      </p>
+      <div class="brand"><div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14'/></svg></div><h1 style="font-size:1.25rem">Dev-Bot Control Room</h1></div>
+      <p class="muted">Sign in to manage forum channels and command folders. You need <strong>Administrator</strong> permission in the server set by <code>GUILD_ID</code>.</p>
       <a class="btn" href="/auth/discord">Sign in with Discord</a>
       <p id="auth-error" class="toast err" hidden></p>
     </div>
@@ -171,126 +130,112 @@
 
   <div id="forbidden" class="auth-shell" hidden>
     <div class="auth-card">
-      <h1 style="margin:0 0 0.5rem;">Access Denied</h1>
-      <p id="forbidden-reason" class="toast err" style="margin:0 0 1.25rem;"></p>
-      <button class="btn-ghost" id="logout-denied">Sign out</button>
+      <h1>Access denied</h1>
+      <p id="forbidden-reason" class="toast err"></p>
+      <button class="btn-ghost" id="logout-denied" style="margin-top:1.25rem">Sign out</button>
     </div>
   </div>
 
   <div id="app" class="shell" hidden>
     <aside>
-      <div class="brand-row" style="margin-bottom:0;">
-        <div class="brand-badge">DB</div>
-        <div>
-          <div style="font-weight:700;">Dev-Bot</div>
-          <div style="font-size:0.78rem;color:var(--muted);">dashboard/config.json</div>
-        </div>
-      </div>
+      <div class="brand"><div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14'/></svg></div><div><strong>Dev-Bot</strong><div class="muted" style="font-size:.78rem">Control Room</div></div></div>
 
       <nav class="nav">
-        <button type="button" class="nav-btn active" data-tab="overview">Overview</button>
-        <button type="button" class="nav-btn" data-tab="forums">Forums &amp; Routing</button>
-        <button type="button" class="nav-btn" data-tab="folders">Command Folders <span id="folder-count" class="pill" style="padding:0.12rem 0.45rem;">4/4</span></button>
-        <button type="button" class="nav-btn" data-tab="json">Config JSON</button>
+        <button type="button" class="nav-btn active" data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Overview</button>
+        <button type="button" class="nav-btn" data-tab="forums"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Forums</button>
+        <button type="button" class="nav-btn" data-tab="folders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg>Commands <span id="folder-count" class="count">4/4</span></button>
+        <button type="button" class="nav-btn" data-tab="json"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H6v6l-2 2 2 2v6h2M16 4h2v6l2 2-2 2v6h-2"/></svg>JSON</button>
       </nav>
 
       <div class="user-box">
         <img id="avatar" class="avatar" alt="" hidden />
-        <div style="min-width:0;">
-          <div id="username" style="font-weight:600;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-          <div id="userid" style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div style="min-width:0">
+          <div id="username" class="ellipsis" style="font-weight:600"></div>
+          <div id="userid" class="ellipsis muted" style="font:.72rem var(--mono)"></div>
         </div>
-        <button type="button" class="btn-ghost" id="logout-btn" style="margin-left:auto;padding:0.45rem 0.65rem;font-size:0.8rem;">Exit</button>
+        <button type="button" class="btn-ghost" id="logout-btn" style="margin-left:auto;padding:.35rem .65rem">Exit</button>
       </div>
     </aside>
 
     <main>
       <div class="topbar">
         <div>
-          <h1 id="page-title" style="margin:0;font-size:1.45rem;">Overview</h1>
-          <div style="font-size:0.88rem;color:var(--muted);">Live configuration for your Discord support &amp; triage workflows</div>
+          <h1 id="page-title">Overview</h1>
+          <p class="muted">Settings are saved to <code>dashboard/config.json</code></p>
         </div>
-        <div class="pills">
-          <span id="pill-mode" class="pill"><span class="dot"></span>Auth</span>
-          <span id="pill-dirty" class="pill dirty" hidden><span class="dot"></span>Unsaved changes</span>
-        </div>
+        <span id="pill-mode" class="pill">Auth</span>
       </div>
 
       <form id="config-form">
         <section data-panel="overview">
-          <div class="stats">
-            <div class="card">
-              <div class="stat-label">Target Guild</div>
-              <div id="stat-guild" class="stat-value">—</div>
-            </div>
-            <div class="card">
-              <div class="stat-label">Bug Forum</div>
-              <div id="stat-bug" class="stat-value">—</div>
-            </div>
-            <div class="card">
-              <div class="stat-label">Suggest Forum</div>
-              <div id="stat-suggest" class="stat-value">—</div>
-            </div>
-          </div>
           <div class="card">
-            <div style="font-weight:600;margin-bottom:0.4rem;">Quick Actions</div>
-            <div style="color:var(--muted);font-size:0.9rem;">
-              Switch to <strong>Forums &amp; Routing</strong> to edit channel snowflakes, or <strong>Command Folders</strong> to toggle <code>public/</code>, <code>mod/</code>, <code>admin/</code>, and <code>dev/</code>.
-            </div>
-            <div class="actions">
-              <button type="submit">Save Configuration</button>
-              <button type="button" class="btn-ghost" id="reset-btn">Reset Unsaved</button>
-            </div>
+            <div class="card-head"><h2>Current setup</h2></div>
+            <div class="row"><div><strong>Server</strong><small>The Discord server being managed</small></div><div id="stat-guild" class="value">—</div></div>
+            <div class="row"><div><strong>Bug forum</strong><small>Where <code>/bug</code> reports go</small></div><div id="stat-bug" class="value">—</div></div>
+            <div class="row"><div><strong>Suggestion forum</strong><small>Where <code>/suggest</code> posts go</small></div><div id="stat-suggest" class="value">—</div></div>
           </div>
         </section>
 
         <section data-panel="forums" hidden>
           <div class="card">
-            <div class="grid-2">
-              <label class="field">Guild ID <input id="guildId" type="text" placeholder="17–20 digit snowflake" /></label>
-              <label class="field">Bug Forum Channel ID <input id="bugForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
-              <label class="field">Suggest Forum Channel ID <input id="suggestForumChannelId" type="text" placeholder="17–20 digit snowflake" /></label>
-              <div class="toggle-card" style="align-self:center;margin-bottom:0.9rem;">
-                <div>
-                  <div style="font-weight:600;font-size:0.9rem;">Require Forum Tag</div>
-                  <div style="font-size:0.8rem;color:var(--muted);">Enforce tag selection on submissions</div>
-                </div>
-                <input id="requireTag" class="switch" type="checkbox" />
-              </div>
+            <div class="card-head"><div><h2>Channels</h2><p class="muted">Turn on Developer Mode in Discord, then right-click and choose Copy ID.</p></div></div>
+            <div class="row">
+              <label for="guildId"><strong>Server ID</strong><small>Your Discord server</small></label>
+              <div><input id="guildId" type="text" inputmode="numeric" placeholder="17–20 digit ID" /><span class="hint">Enter a 17–20 digit ID.</span></div>
             </div>
-            <div class="actions">
-              <button type="submit">Save Configuration</button>
-              <button type="button" class="btn-ghost" id="reset-btn-2">Reset Unsaved</button>
+            <div class="row">
+              <label for="bugForumChannelId"><strong>Bug forum channel ID</strong><small>Forum channel for bug reports</small></label>
+              <div><input id="bugForumChannelId" type="text" inputmode="numeric" placeholder="17–20 digit ID" /><span class="hint">Enter a 17–20 digit ID.</span></div>
             </div>
+            <div class="row">
+              <label for="suggestForumChannelId"><strong>Suggestion forum channel ID</strong><small>Forum channel for suggestions</small></label>
+              <div><input id="suggestForumChannelId" type="text" inputmode="numeric" placeholder="17–20 digit ID" /><span class="hint">Enter a 17–20 digit ID.</span></div>
+            </div>
+            <label class="row">
+              <span><strong>Require forum tag</strong><small>Ask for a tag on every submission</small></span>
+              <input id="requireTag" class="switch" type="checkbox" />
+            </label>
           </div>
         </section>
 
         <section data-panel="folders" hidden>
-          <div class="card">
-            <div class="grid-2">
-              <label class="toggle-card"><span><code>public/</code> — <code>/bug</code>, <code>/suggest</code>, <code>/error</code></span><input id="folder-public" class="switch" type="checkbox" /></label>
-              <label class="toggle-card"><span><code>mod/</code> — <code>/solved</code>, <code>/reopen</code>, <code>/threadinfo</code></span><input id="folder-mod" class="switch" type="checkbox" /></label>
-              <label class="toggle-card"><span><code>admin/</code> — <code>/triage</code></span><input id="folder-admin" class="switch" type="checkbox" /></label>
-              <label class="toggle-card"><span><code>dev/</code> — <code>/status</code>, <code>/reload</code></span><input id="folder-dev" class="switch" type="checkbox" /></label>
-            </div>
-            <div class="actions">
-              <button type="submit">Save Configuration</button>
-            </div>
+          <div class="folders">
+            <label class="card folder">
+              <span class="folder-top">Public<input id="folder-public" class="switch" type="checkbox" /></span>
+              <span class="chips"><code>/bug</code><code>/error</code><code>/github</code><code>/help</code><code>/http</code><code>/info</code><code>/ping</code><code>/snowflake</code><code>/suggest</code><code>/timestamp</code></span>
+            </label>
+            <label class="card folder">
+              <span class="folder-top">Moderation<input id="folder-mod" class="switch" type="checkbox" /></span>
+              <span class="chips"><code>/permissions</code><code>/reopen</code><code>/solved</code><code>/threadinfo</code><code>/timeout</code><code>/userinfo</code><code>/warn</code></span>
+            </label>
+            <label class="card folder">
+              <span class="folder-top">Admin<input id="folder-admin" class="switch" type="checkbox" /></span>
+              <span class="chips"><code>/announce</code><code>/purge</code><code>/serverinfo</code><code>/slowmode</code><code>/triage</code></span>
+            </label>
+            <label class="card folder">
+              <span class="folder-top">Developer<input id="folder-dev" class="switch" type="checkbox" /></span>
+              <span class="chips"><code>/reload</code><code>/status</code></span>
+            </label>
           </div>
         </section>
 
         <section data-panel="json" hidden>
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
-              <strong>Live Payload Preview</strong>
-              <button type="button" class="btn-ghost" id="copy-json">Copy JSON</button>
-            </div>
+            <div class="card-head"><h2>config.json preview</h2><button type="button" class="btn-ghost" id="copy-json">Copy</button></div>
             <pre id="json-preview" class="json-view"></pre>
           </div>
         </section>
+
+        <div id="pill-dirty" class="savebar" hidden>
+          <strong>You have unsaved changes</strong>
+          <div>
+            <button type="button" class="btn-ghost" id="reset-btn">Discard</button>
+            <button type="submit">Save changes</button>
+          </div>
+        </div>
       </form>
 
-      <div id="status" class="toast"></div>
+      <div id="status" class="toast" role="status"></div>
     </main>
   </div>
 
@@ -316,7 +261,7 @@
     function setTab(tab) {
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
       document.querySelectorAll('section[data-panel]').forEach(sec => { sec.hidden = sec.dataset.panel !== tab; });
-      const titles = { overview: 'Overview', forums: 'Forums & Routing', folders: 'Command Folders', json: 'Config JSON' };
+      const titles = { overview: 'Overview', forums: 'Forums', folders: 'Commands', json: 'JSON' };
       document.getElementById('page-title').textContent = titles[tab] || 'Dashboard';
     }
 
@@ -340,6 +285,12 @@
       };
     }
 
+    function setStat(id, value) {
+      const el = document.getElementById(id);
+      el.textContent = value || 'Not set';
+      el.classList.toggle('unset', !value);
+    }
+
     function syncUi() {
       const payload = readPayload();
       for (const id of ['guildId', 'bugForumChannelId', 'suggestForumChannelId']) {
@@ -347,9 +298,9 @@
         const val = input.value.trim();
         input.classList.toggle('invalid', val !== '' && !SNOWFLAKE_RE.test(val));
       }
-      document.getElementById('stat-guild').textContent = payload.guildId || 'Not set';
-      document.getElementById('stat-bug').textContent = payload.bugForumChannelId || 'Not set';
-      document.getElementById('stat-suggest').textContent = payload.suggestForumChannelId || 'Not set';
+      setStat('stat-guild', payload.guildId);
+      setStat('stat-bug', payload.bugForumChannelId);
+      setStat('stat-suggest', payload.suggestForumChannelId);
       document.getElementById('json-preview').textContent = JSON.stringify(payload, null, 2);
       document.getElementById('pill-dirty').hidden = JSON.stringify(payload) === savedSnapshot;
     }
@@ -371,11 +322,9 @@
 
     document.getElementById('logout-btn').addEventListener('click', logout);
     document.getElementById('logout-denied').addEventListener('click', logout);
-    for (const id of ['reset-btn', 'reset-btn-2']) {
-      document.getElementById(id)?.addEventListener('click', () => {
-        if (savedSnapshot) applyConfig(JSON.parse(savedSnapshot));
-      });
-    }
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      if (savedSnapshot) applyConfig(JSON.parse(savedSnapshot));
+    });
 
     document.getElementById('copy-json').addEventListener('click', async () => {
       await navigator.clipboard.writeText(document.getElementById('json-preview').textContent);
@@ -430,7 +379,7 @@
 
         const modePill = document.getElementById('pill-mode');
         modePill.classList.add(user.devBypass ? 'warn' : 'ok');
-        modePill.innerHTML = `<span class="dot"></span>${user.devBypass ? 'DEV BYPASS (local)' : 'Admin verified'}`;
+        modePill.textContent = user.devBypass ? 'Dev bypass (local)' : 'Admin verified';
 
         const cfgRes = await fetch('/api/config');
         const { config } = await cfgRes.json();
