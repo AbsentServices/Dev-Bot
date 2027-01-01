@@ -320,4 +320,8 @@ client.once(Events.ClientReady, async readyClient => {
   await syncGuildCommands(readyClient, client.config, 'ready');
 });
 
-client.login(effectiveConfig.token);
+client.login(effectiveConfig.token).catch(err => {
+  console.error(`[ERROR] Bot login failed: ${err.message}`);
+  console.error('[ERROR] Check DISCORD_TOKEN and the required gateway intents, then restart.');
+  process.exit(1);
+});
