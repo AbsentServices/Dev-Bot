@@ -3,6 +3,7 @@ const {
   EmbedBuilder,
   PermissionFlagsBits,
   ChannelType,
+  MessageFlags,
 } = require('discord.js');
 
 const VERIFICATION_LABELS = {
@@ -23,7 +24,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -31,7 +32,7 @@ module.exports = {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       await interaction.reply({
         content: '❌ You need `Administrator` permission to use `/serverinfo`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

@@ -3,6 +3,7 @@ const {
   EmbedBuilder,
   ChannelType,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 function resolveSuggestForumChannelId() {
@@ -95,7 +96,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -104,7 +105,7 @@ module.exports = {
     if (!forumChannelId) {
       await interaction.reply({
         content: '❌ Suggestions are not configured yet (`SUGGEST_FORUM_CHANNEL_ID` is missing).',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -116,12 +117,12 @@ module.exports = {
     if (!title || !description) {
       await interaction.reply({
         content: '❌ Both a suggestion title and description are required.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     try {
       const forumChannel = await resolveForumChannel(interaction, forumChannelId);

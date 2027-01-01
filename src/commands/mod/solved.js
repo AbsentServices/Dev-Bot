@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -27,7 +28,7 @@ module.exports = {
     if (!interaction.channel || !interaction.channel.isThread()) {
       await interaction.reply({
         content: '❌ Run `/solved` inside a support or forum thread.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

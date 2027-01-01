@@ -3,6 +3,7 @@ const {
   EmbedBuilder,
   PermissionFlagsBits,
   ChannelType,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -30,7 +31,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -38,7 +39,7 @@ module.exports = {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       await interaction.reply({
         content: '❌ You need `Administrator` permission to use `/purge`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -53,7 +54,7 @@ module.exports = {
     ) {
       await interaction.reply({
         content: '❌ Please choose a valid server text or announcement channel.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -68,7 +69,7 @@ module.exports = {
     ) {
       await interaction.reply({
         content: `❌ I need **View Channel** and **Manage Messages** permissions in <#${targetChannel.id}>.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -100,12 +101,12 @@ module.exports = {
         .setFooter({ text: 'Messages older than 14 days cannot be bulk-deleted by Discord' })
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed], ephemeral: true });
+      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     } catch (error) {
       console.error('[ERROR] Failed purging messages:', error);
       await interaction.reply({
         content: `❌ Could not bulk-delete messages in <#${targetChannel.id}>. Verify channel permissions and try again.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

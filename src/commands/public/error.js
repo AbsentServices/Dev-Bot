@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 const ERROR_CODES = [
   // Discord REST / API error codes
@@ -200,7 +200,7 @@ module.exports = {
 
       await interaction.reply({
         content: `❌ No error entry matched \`${query}\`. Try autocomplete or one of: ${sampleCodes}.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

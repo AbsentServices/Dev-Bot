@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 const DURATION_CHOICES = [
@@ -44,7 +45,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -52,7 +53,7 @@ module.exports = {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
       await interaction.reply({
         content: '❌ You need `Timeout Members` (`ModerateMembers`) permission to use `/timeout`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -66,7 +67,7 @@ module.exports = {
     if (targetUser.id === interaction.user.id) {
       await interaction.reply({
         content: '❌ You cannot time out yourself.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -75,7 +76,7 @@ module.exports = {
     if (!targetMember) {
       await interaction.reply({
         content: '❌ Could not find that member in this server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -83,7 +84,7 @@ module.exports = {
     if (!targetMember.moderatable) {
       await interaction.reply({
         content: '❌ I cannot time out that member due to role hierarchy or server ownership.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -94,7 +95,7 @@ module.exports = {
     ) {
       await interaction.reply({
         content: '❌ You cannot moderate a member with an equal or higher role than yours.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -121,7 +122,7 @@ module.exports = {
       console.error('[ERROR] Failed updating member timeout:', error);
       await interaction.reply({
         content: '❌ Failed to update timeout for that member. Check my role position and permissions.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

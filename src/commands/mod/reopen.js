@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -21,7 +22,7 @@ module.exports = {
     if (!interaction.channel || !interaction.channel.isThread()) {
       await interaction.reply({
         content: '❌ Run `/reopen` inside a thread.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -53,7 +54,7 @@ module.exports = {
       console.error('[ERROR] Failed reopening thread:', error);
       await interaction.reply({
         content: '❌ Could not reopen this thread. Check my `Manage Threads` permission.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

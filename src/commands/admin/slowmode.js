@@ -3,6 +3,7 @@ const {
   EmbedBuilder,
   PermissionFlagsBits,
   ChannelType,
+  MessageFlags,
 } = require('discord.js');
 
 const MAX_SLOWMODE_SECONDS = 21600;
@@ -60,7 +61,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -68,7 +69,7 @@ module.exports = {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       await interaction.reply({
         content: '❌ You need `Administrator` permission to use `/slowmode`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -81,7 +82,7 @@ module.exports = {
     if (!targetChannel || typeof targetChannel.setRateLimitPerUser !== 'function') {
       await interaction.reply({
         content: '❌ Please select a text, announcement, or thread channel that supports slowmode.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -93,7 +94,7 @@ module.exports = {
     if (!botPerms?.has(PermissionFlagsBits.ManageChannels)) {
       await interaction.reply({
         content: `❌ I need **Manage Channels** permission to update slowmode in <#${targetChannel.id}>.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -136,7 +137,7 @@ module.exports = {
       console.error('[ERROR] Failed updating slowmode:', error);
       await interaction.reply({
         content: `❌ Could not update slowmode in <#${targetChannel.id}>. Check my channel permissions and try again.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },
