@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 const HTTP_STATUS_CODES = {
   200: { title: 'OK', description: 'The request succeeded.' },
@@ -54,7 +54,7 @@ module.exports = {
     if (!entry) {
       await interaction.reply({
         content: `❌ HTTP status code \`${code}\` is not in the quick-reference list. Try common codes like \`200\`, \`201\`, \`400\`, \`401\`, \`403\`, \`404\`, \`422\`, \`429\`, \`500\`, \`502\`, or \`503\`.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

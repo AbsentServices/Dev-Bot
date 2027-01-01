@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 const DISCORD_EPOCH = 1420070400000n;
 
@@ -18,7 +18,7 @@ module.exports = {
     if (!/^\d{15,21}$/.test(rawId)) {
       await interaction.reply({
         content: '❌ Please provide a valid numeric Discord Snowflake ID (15–21 digits).',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

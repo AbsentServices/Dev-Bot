@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -26,7 +27,7 @@ module.exports = {
     ),
   async execute(interaction) {
     if (!interaction.inGuild() || !interaction.guild) {
-      await interaction.reply({ content: '❌ Server-only command.', ephemeral: true });
+      await interaction.reply({ content: '❌ Server-only command.', flags: MessageFlags.Ephemeral });
       return;
     }
 
@@ -36,7 +37,7 @@ module.exports = {
 
     const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
     if (!member) {
-      await interaction.reply({ content: '❌ Member not found in this server.', ephemeral: true });
+      await interaction.reply({ content: '❌ Member not found in this server.', flags: MessageFlags.Ephemeral });
       return;
     }
 
@@ -45,7 +46,7 @@ module.exports = {
     if (!botMember || role.position >= botMember.roles.highest.position || role.managed) {
       await interaction.reply({
         content: '❌ I cannot manage that role due to hierarchy or integration limits.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -72,7 +73,7 @@ module.exports = {
       console.error('[ERROR] Failed updating triage role:', error);
       await interaction.reply({
         content: '❌ Failed to update role. Check `Manage Roles` permission and hierarchy.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

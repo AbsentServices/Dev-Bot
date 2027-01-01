@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const formatUptime = require('../../utils/formatUptime');
 const { isBotDeveloper } = require('../../utils/checkCommandPermission');
 
@@ -10,7 +10,7 @@ module.exports = {
     if (!isBotDeveloper(interaction.user?.id)) {
       await interaction.reply({
         content: '❌ This command is restricted to Dev-Bot developers.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

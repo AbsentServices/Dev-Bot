@@ -3,6 +3,7 @@ const {
   EmbedBuilder,
   PermissionFlagsBits,
   ChannelType,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -40,7 +41,7 @@ module.exports = {
     if (!interaction.inGuild()) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -48,7 +49,7 @@ module.exports = {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
       await interaction.reply({
         content: '❌ You need `Administrator` permission to use `/announce`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -61,7 +62,7 @@ module.exports = {
     if (!messageText) {
       await interaction.reply({
         content: '❌ Announcement message cannot be empty.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -73,7 +74,7 @@ module.exports = {
     ) {
       await interaction.reply({
         content: '❌ Please choose a valid server text or announcement channel.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -85,7 +86,7 @@ module.exports = {
     if (!botPerms?.has(PermissionFlagsBits.SendMessages) || !botPerms?.has(PermissionFlagsBits.EmbedLinks)) {
       await interaction.reply({
         content: `❌ I need **Send Messages** and **Embed Links** permissions in <#${targetChannel.id}>.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -110,13 +111,13 @@ module.exports = {
 
       await interaction.reply({
         content: `✅ Announcement posted in <#${targetChannel.id}>.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     } catch (error) {
       console.error('[ERROR] Failed sending announcement:', error);
       await interaction.reply({
         content: `❌ Could not send the announcement to <#${targetChannel.id}>. Check channel permissions and try again.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

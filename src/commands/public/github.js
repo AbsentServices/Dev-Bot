@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 const DEFAULT_REPO = 'AbsentServices/Dev-Bot';
 
@@ -39,7 +39,7 @@ module.exports = {
     if (!repoSlug) {
       await interaction.reply({
         content: '❌ Please provide a valid repository in `owner/repo` format (for example, `AbsentServices/Dev-Bot`).',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

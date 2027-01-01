@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 module.exports = {
@@ -27,7 +28,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.guild) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -38,7 +39,7 @@ module.exports = {
     if (targetUser.bot) {
       await interaction.reply({
         content: '❌ You cannot warn a bot account.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

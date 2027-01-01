@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 
 function parseInputDate(input) {
   if (!input) {
@@ -36,7 +36,7 @@ module.exports = {
     if (!date) {
       await interaction.reply({
         content: '❌ Could not parse that date or Unix timestamp. Try a Unix timestamp (e.g. `1798221600`) or ISO string (e.g. `2026-12-25T18:00:00Z`).',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }

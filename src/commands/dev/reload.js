@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { isBotDeveloper } = require('../../utils/checkCommandPermission');
 
 function findCommandFile(dirPath, targetCommandName) {
@@ -44,7 +44,7 @@ module.exports = {
     if (!isBotDeveloper(interaction.user?.id)) {
       await interaction.reply({
         content: '❌ This command is restricted to Dev-Bot developers.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -55,7 +55,7 @@ module.exports = {
     if (!commandName) {
       await interaction.reply({
         content: '❌ Please specify a valid command name to reload.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -67,7 +67,7 @@ module.exports = {
     if (!resolvedPath || !fs.existsSync(resolvedPath)) {
       await interaction.reply({
         content: `❌ Could not find a command file for \`/${commandName}\` under \`commands/\`.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -103,12 +103,12 @@ module.exports = {
         )
         .setTimestamp();
 
-      await interaction.reply({ embeds: [embed], ephemeral: true });
+      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     } catch (error) {
       console.error(`[ERROR] Failed reloading command "${commandName}":`, error);
       await interaction.reply({
         content: `❌ Failed to reload \`/${commandName}\`: \`${error.message}\``,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   },

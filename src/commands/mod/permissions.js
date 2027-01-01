@@ -2,6 +2,7 @@ const {
   SlashCommandBuilder,
   EmbedBuilder,
   PermissionFlagsBits,
+  MessageFlags,
 } = require('discord.js');
 
 const MOD_GATE_PERMISSIONS = [
@@ -49,7 +50,7 @@ module.exports = {
     if (!interaction.inGuild() || !interaction.channel) {
       await interaction.reply({
         content: '❌ This command can only be used inside a server channel.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -57,7 +58,7 @@ module.exports = {
     if (!isModOrAdmin(interaction.memberPermissions)) {
       await interaction.reply({
         content: '❌ You need moderator permissions (Timeout, Manage Messages, Kick, or Ban) to use `/permissions`.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -72,7 +73,7 @@ module.exports = {
     if (!member) {
       await interaction.reply({
         content: '❌ Could not find that member in this server.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -81,7 +82,7 @@ module.exports = {
     if (!perms) {
       await interaction.reply({
         content: '❌ Unable to resolve permissions for this channel.',
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
