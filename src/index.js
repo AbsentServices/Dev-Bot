@@ -12,6 +12,7 @@ const {
   EmbedBuilder,
 } = require('discord.js');
 const getCommandFiles = require('./utils/getCommandFiles');
+const { inspectMessageLinks } = require('./utils/linkFilter');
 const { validateEnvConfig, validateForumChannels } = require('./utils/validateConfig');
 
 const envConfig = validateEnvConfig();
@@ -319,4 +320,4 @@ client.once(Events.ClientReady, async readyClient => {
   await syncGuildCommands(readyClient, client.config, 'ready');
 });
 
-client.login(config.token);
+client.login(effectiveConfig.token);
