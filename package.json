@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "deploy": "node src/deploy-commands.js",
     "lint": "eslint .",
+    "test": "node --test",
     "dashboard": "node dashboard/server.js",
     "dev": "concurrently --kill-others --names \"BOT,DASHBOARD\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start\" \"cross-env DASHBOARD_DEV_BYPASS=1 npm run dashboard\""
   },  
