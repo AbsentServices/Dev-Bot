@@ -31,7 +31,7 @@ function inspectMessageLinks(content, filterConfig = {}) {
   const matches = content.match(URL_RE) || [];
 
   for (const rawUrl of matches) {
-    let hostname = '';
+    let hostname;
     try {
       hostname = new URL(rawUrl).hostname.toLowerCase();
     } catch {

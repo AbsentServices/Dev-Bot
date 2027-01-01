@@ -1,4 +1,6 @@
 const { Events, MessageFlags } = require('discord.js');
+const { evaluateCommandExecution } = require('../utils/commandFolderGuard');
+const { hasRequiredFolderPermissions } = require('../utils/checkCommandPermission');
 
 const WARN_AFTER_MS = 2200;
 const TIMEOUT_AFTER_MS = 2900;
@@ -33,6 +35,13 @@ async function handleAutocomplete(interaction, reqId) {
   }
 }
 
+async function deny(interaction, reqId, logLabel, content) {
+  console.warn(`[DEBUG][${reqId}] ${logLabel} /${interaction.commandName}`);
+  await interaction
+    .reply({ content, flags: MessageFlags.Ephemeral })
+    .catch(err => console.error(`[DEBUG][${reqId}] DENY_REPLY_FAIL`, err));
+}
+
 async function handleChatInput(interaction, reqId) {
   const command = interaction.client.commands?.get(interaction.commandName);
   if (!command) {
@@ -41,6 +50,16 @@ async function handleChatInput(interaction, reqId) {
       .reply({ content: 'Command is not registered on this bot instance.', flags: MessageFlags.Ephemeral })
       .catch(err => console.error(`[DEBUG][${reqId}] MISS_REPLY_FAIL`, err));
     return;
+  }
+
+  const folderCheck = evaluateCommandExecution(interaction, interaction.client);
+  if (!folderCheck.allowed) {
+    return deny(interaction, reqId, `BLOCKED ${folderCheck.reason}`, folderCheck.message);
+  }
+
+  const permissionCheck = hasRequiredFolderPermissions(interaction, command);
+  if (!permissionCheck.allowed) {
+    return deny(interaction, reqId, 'DENIED', permissionCheck.reason);
   }
 
   const startedAt = performance.now();
@@ -112,7 +131,5 @@ module.exports = {
     } else {
       console.log(`[DEBUG][${reqId}] SKIP unsupported interaction`);
     }
-
-    await check.command.execute(interaction, client);
   },
 };
